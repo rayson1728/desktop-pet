@@ -41,13 +41,18 @@ enum Snapshot {
         // Contact sheet of every pose, on light and dark backgrounds.
         let sheet = VStack(spacing: 0) {
             ForEach([Color(hex: 0xF3EFE6), Color(hex: 0x2B2D33)], id: \.self) { bg in
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(size.width), spacing: 8), count: 6), spacing: 4) {
-                    ForEach(poses.indices, id: \.self) { i in
-                        VStack(spacing: 0) {
-                            CatStillView(model: poses[i].1, now: poses[i].2)
-                                .frame(width: size.width, height: size.height)
-                            Text(poses[i].0).font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(.gray)
+                VStack(spacing: 4) {
+                    ForEach(0..<2, id: \.self) { row in
+                        HStack(spacing: 8) {
+                            ForEach(0..<6, id: \.self) { col in
+                                let i = row * 6 + col
+                                VStack(spacing: 0) {
+                                    CatStillView(model: poses[i].1, now: poses[i].2)
+                                        .frame(width: size.width, height: size.height)
+                                    Text(poses[i].0).font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(.gray)
+                                }
+                            }
                         }
                     }
                 }
