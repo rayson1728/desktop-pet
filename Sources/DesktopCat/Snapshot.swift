@@ -37,6 +37,33 @@ enum Snapshot {
         ]
 
         let size = CatModel.canvasSize
+
+        // Contact sheet of every pose, on light and dark backgrounds.
+        let sheet = VStack(spacing: 0) {
+            ForEach([Color(hex: 0xF3EFE6), Color(hex: 0x2B2D33)], id: \.self) { bg in
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(size.width), spacing: 8), count: 6), spacing: 4) {
+                    ForEach(poses.indices, id: \.self) { i in
+                        VStack(spacing: 0) {
+                            CatStillView(model: poses[i].1, now: poses[i].2)
+                                .frame(width: size.width, height: size.height)
+                            Text(poses[i].0).font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(.gray)
+                        }
+                    }
+                }
+                .padding(10)
+                .background(bg)
+            }
+        }
+        let sheetRenderer = ImageRenderer(content: sheet)
+        sheetRenderer.scale = 1
+        if let tiff = sheetRenderer.nsImage?.tiffRepresentation,
+           let rep = NSBitmapImageRep(data: tiff),
+           let png = rep.representation(using: .png, properties: [:]) {
+            try? png.write(to: dir.appendingPathComponent("poses.png"))
+            print("wrote poses.png")
+        }
+
         for (name, model, now) in poses {
             let view = CatStillView(model: model, now: now)
                 .frame(width: size.width, height: size.height)

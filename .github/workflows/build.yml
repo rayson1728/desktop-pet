@@ -19,6 +19,11 @@ jobs:
         run: |
           BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/DesktopCat"
           "$BIN" --snapshot build/previews
+          echo "::group::poses.png (base64)"
+          echo "POSES_B64_BEGIN"
+          base64 -i build/previews/poses.png | fold -w 4000
+          echo "POSES_B64_END"
+          echo "::endgroup::"
 
       - name: Zip app
         run: cd build && ditto -c -k --keepParent "Desktop Cat.app" DesktopCat.zip
