@@ -1,6 +1,6 @@
 # Desktop Cat 🐱
 
-一隻坐喺你 Mac 桌面、陪你打字嘅橙色虎斑貓。佢會跟住你撳嘅掣做動作，對眼仲會一路望住你個 cursor。
+一隻坐喺你 Mac 桌面、陪你打字嘅橙色短尾虎斑貓。佢會跟住你撳嘅掣做動作，對眼仲會一路望住你個 cursor。
 
 A little orange tabby that sits on your Mac desktop behind a tiny keyboard. It types along with you and its eyes follow your cursor.
 
@@ -11,7 +11,7 @@ A little orange tabby that sits on your Mac desktop behind a tiny keyboard. It t
 | 你做咩 | 貓貓做咩 |
 | --- | --- |
 | 打字 | 左手邊嘅掣用左手、右手邊嘅掣用右手，拍鍵盤 |
-| 打得好快（每秒 6 下以上） | 眼發光、周圍閃閃，條尾擺得快啲 |
+| 打得好快（每秒 6 下以上） | 眼發光、周圍閃閃，條短尾擺得快啲 |
 | Enter | 跳起，開心笑 |
 | Delete / Backspace | 瞇埋眼，用手抓頭 |
 | Space | 兩隻手一齊拍 |
