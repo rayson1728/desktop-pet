@@ -4,9 +4,11 @@ import AppKit
 /// these into poses for any moment in time, so animation is just a function
 /// of (model, now).
 final class CatModel {
-    static let canvasSize = CGSize(width: 220, height: 230)
+    /// Extra room above the cat for ears, jumps, hearts and Zzz.
+    static let topPadding: CGFloat = 36
+    static let canvasSize = CGSize(width: 220, height: 230 + topPadding)
     /// Eye midpoint in canvas coordinates (y down). Used to aim the gaze.
-    static let eyeMidpoint = CGPoint(x: 110, y: 80)
+    static let eyeMidpoint = CGPoint(x: 110, y: 80 + topPadding)
 
     static let drowsyAfter: Double = 45
     static let sleepAfter: Double = 120

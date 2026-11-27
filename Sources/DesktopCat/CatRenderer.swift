@@ -129,6 +129,7 @@ enum CatRenderer {
         var c = ctx
         c.scaleBy(x: size.width / CatModel.canvasSize.width,
                   y: size.height / CatModel.canvasSize.height)
+        c.translateBy(x: 0, y: CatModel.topPadding)
 
         // Soft shadow under the keyboard.
         c.fill(Path(ellipseIn: CGRect(x: 36, y: 212, width: 148, height: 10)),
@@ -428,7 +429,9 @@ enum CatRenderer {
         [(0, 2, true), (2, 1, false), (3, 1, false), (4, 5, false), (9, 1, false), (10, 1, false), (11, 2, true)]
 
     private static func drawKeyboard(_ c: GraphicsContext, model: CatModel, now: Double) {
-        c.fill(Path(roundedRect: CGRect(x: 28, y: 176, width: 164, height: 42), cornerRadius: 10), with: .color(Palette.kbFrame))
+        let frame = Path(roundedRect: CGRect(x: 28, y: 176, width: 164, height: 42), cornerRadius: 10)
+        c.fill(frame, with: .color(Palette.kbFrame))
+        c.stroke(frame, with: .color(Color(hex: 0x5A5A62)), lineWidth: 1)
         c.fill(Path(roundedRect: CGRect(x: 33, y: 180, width: 154, height: 33), cornerRadius: 6), with: .color(Palette.kbPlate))
 
         let x0: CGFloat = 36, unit: CGFloat = 148 / 13, gap: CGFloat = 1.6, keyH: CGFloat = 7.6
@@ -470,7 +473,7 @@ enum CatRenderer {
     }
 
     private static func drawArms(_ c: GraphicsContext, _ p: Pose, model: CatModel, now: Double) {
-        let leftShoulder = CGPoint(x: 86, y: 132), rightShoulder = CGPoint(x: 134, y: 132)
+        let leftShoulder = CGPoint(x: 87, y: 140), rightShoulder = CGPoint(x: 133, y: 140)
         let restY: CGFloat = 177
         let sleepRest: Double = p.sleeping ? 1 : 0
 
