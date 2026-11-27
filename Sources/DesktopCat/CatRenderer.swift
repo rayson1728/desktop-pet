@@ -195,8 +195,6 @@ enum CatRenderer {
 
         var inner = c
         inner.clip(to: body)
-        // Slightly lighter belly
-        inner.fill(Path(ellipseIn: CGRect(x: 84, y: 118, width: 52, height: 70)), with: .color(Palette.coatLight.opacity(0.75)))
         // Thin curved side stripes
         let stripe = StrokeStyle(lineWidth: 2.4, lineCap: .round)
         for y in [132.0, 146.0, 160.0] {
