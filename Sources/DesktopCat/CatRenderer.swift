@@ -14,30 +14,29 @@ extension Color {
 }
 
 private enum Palette {
-    static let coat = Color(hex: 0xE9A158)
-    static let coatLight = Color(hex: 0xF2BD7E)
-    static let stripe = Color(hex: 0xC2702F)
-    static let outline = Color(hex: 0x9A5A26)
-    static let cream = Color(hex: 0xFCEBD2)
-    static let earInner = Color(hex: 0xF4B3A6)
+    static let coat = Color(hex: 0xEBA45C)
+    static let coatLight = Color(hex: 0xF3BE82)
+    static let stripe = Color(hex: 0xC97733)
+    static let crease = Color(hex: 0xB8692B, alpha: 0.55)
+    static let paw = Color(hex: 0xF6CE9C)
+    static let cream = Color(hex: 0xFCEFDC)
+    static let earInner = Color(hex: 0xF2AFA3)
     static let nose = Color(hex: 0xE8907F)
-    static let mouth = Color(hex: 0x6B3B22)
-    static let irisOuter = Color(hex: 0xD8C95E)
-    static let irisInner = Color(hex: 0x93B24C)
-    static let eyeLine = Color(hex: 0x5E4A24)
-    static let pupil = Color(hex: 0x1E1A16)
-    static let whisker = Color(hex: 0xFFF7EA)
+    static let mouth = Color(hex: 0x5A3420)
+    static let irisOuter = Color(hex: 0xE0C43C)
+    static let irisInner = Color(hex: 0xB4C24A)
+    static let eyeLine = Color(hex: 0x3A2A1E)
+    static let pupil = Color(hex: 0x231C16)
+    static let whisker = Color(hex: 0x3E2C20, alpha: 0.8)
     static let blush = Color(hex: 0xF49A9A)
-    static let kbFrame = Color(hex: 0x2E2E33)
-    static let kbPlate = Color(hex: 0xE6DFCF)
+    static let kbFrame = Color(hex: 0x1F1F22)
     static let key = Color(hex: 0xFBFAF6)
-    static let keyShadow = Color(hex: 0xC4BBA6)
-    static let keyAccent = Color(hex: 0xE5853A)
-    static let keyAccentShadow = Color(hex: 0xA95A1E)
+    static let keyGrey = Color(hex: 0xD6D7CC)
+    static let keyAccent = Color(hex: 0xE9A14A)
     static let keyPressed = Color(hex: 0xFFD7A3)
     static let zzz = Color(hex: 0x8C7FB0)
     static let heart = Color(hex: 0xF0607A)
-    static let sparkle = Color(hex: 0xFFCC33)
+    static let sparkle = Color(hex: 0xF5D75E)
     static let alert = Color(hex: 0xE5533A)
 }
 
@@ -132,7 +131,7 @@ enum CatRenderer {
         c.translateBy(x: 0, y: CatModel.topPadding)
 
         // Soft shadow under the keyboard.
-        c.fill(Path(ellipseIn: CGRect(x: 36, y: 212, width: 148, height: 10)),
+        c.fill(Path(ellipseIn: CGRect(x: 36, y: 214, width: 148, height: 9)),
                with: .color(.black.opacity(0.13)))
 
         var cat = c
@@ -157,58 +156,56 @@ enum CatRenderer {
         drawEffects(cat, pose, model: model, now: now)
     }
 
-    // MARK: Tail
+    // MARK: Tail (short, stubby bobtail)
 
     private static func drawTail(_ c: GraphicsContext, _ p: Pose) {
-        let speed = p.sleeping ? 0.5 : (p.fast ? 5.0 : 1.7)
-        let amp = p.sleeping ? 2.0 : (p.fast ? 9.0 : 7.0)
-        let sway = sin(p.t * speed) * amp
+        let speed = p.sleeping ? 0.6 : (p.fast ? 9.0 : 2.2)
+        let amp = p.sleeping ? 2.0 : (p.fast ? 14.0 : 9.0)
+        var t = c
+        let base = CGPoint(x: 150, y: 172)
+        t.translateBy(x: base.x, y: base.y)
+        t.rotate(by: .degrees(sin(p.t * speed) * amp - 8))
+        t.translateBy(x: -base.x, y: -base.y)
         var tail = Path()
-        tail.move(to: CGPoint(x: 146, y: 186))
-        tail.addCurve(to: CGPoint(x: 188 + sway, y: 112),
-                      control1: CGPoint(x: 198, y: 192),
-                      control2: CGPoint(x: 206 + sway * 0.4, y: 140))
-        c.stroke(tail, with: .color(Palette.outline), style: StrokeStyle(lineWidth: 14, lineCap: .round))
-        c.stroke(tail, with: .color(Palette.coat), style: StrokeStyle(lineWidth: 11.5, lineCap: .round))
-        c.stroke(tail, with: .color(Palette.stripe),
-                 style: StrokeStyle(lineWidth: 11.5, lineCap: .butt, dash: [4.5, 7], dashPhase: 10))
+        tail.move(to: base)
+        tail.addQuadCurve(to: CGPoint(x: 178, y: 156), control: CGPoint(x: 172, y: 172))
+        t.stroke(tail, with: .color(Palette.coat), style: StrokeStyle(lineWidth: 15, lineCap: .round))
+        var band = Path()
+        band.move(to: CGPoint(x: 172, y: 154))
+        band.addLine(to: CGPoint(x: 180, y: 166))
+        t.stroke(band, with: .color(Palette.stripe), style: StrokeStyle(lineWidth: 3, lineCap: .round))
     }
 
-    // MARK: Body
+    // MARK: Body (one chubby pear shape, no outlines)
 
     private static func bodyPath() -> Path {
         var p = Path()
-        p.move(to: CGPoint(x: 80, y: 106))
-        p.addCurve(to: CGPoint(x: 58, y: 194), control1: CGPoint(x: 64, y: 128), control2: CGPoint(x: 52, y: 168))
-        p.addQuadCurve(to: CGPoint(x: 162, y: 194), control: CGPoint(x: 110, y: 206))
-        p.addCurve(to: CGPoint(x: 140, y: 106), control1: CGPoint(x: 168, y: 168), control2: CGPoint(x: 156, y: 128))
+        p.move(to: CGPoint(x: 110, y: 96))
+        p.addCurve(to: CGPoint(x: 56, y: 162), control1: CGPoint(x: 76, y: 96), control2: CGPoint(x: 56, y: 128))
+        p.addCurve(to: CGPoint(x: 110, y: 194), control1: CGPoint(x: 56, y: 188), control2: CGPoint(x: 84, y: 194))
+        p.addCurve(to: CGPoint(x: 164, y: 162), control1: CGPoint(x: 136, y: 194), control2: CGPoint(x: 164, y: 188))
+        p.addCurve(to: CGPoint(x: 110, y: 96), control1: CGPoint(x: 164, y: 128), control2: CGPoint(x: 144, y: 96))
         p.closeSubpath()
         return p
     }
 
     private static func drawBody(_ c: GraphicsContext) {
         let body = bodyPath()
-        c.stroke(body, with: .color(Palette.outline), lineWidth: 2.6)
         c.fill(body, with: .color(Palette.coat))
 
         var inner = c
         inner.clip(to: body)
-        // Chest
-        inner.fill(Path(ellipseIn: CGRect(x: 88, y: 110, width: 44, height: 64)), with: .color(Palette.cream))
-        // Side stripes
-        let stripe = StrokeStyle(lineWidth: 5, lineCap: .round)
-        for (y, len) in [(138.0, 20.0), (156.0, 22.0), (174.0, 20.0)] {
-            for side in [false, true] {
+        // Slightly lighter belly
+        inner.fill(Path(ellipseIn: CGRect(x: 84, y: 118, width: 52, height: 70)), with: .color(Palette.coatLight.opacity(0.75)))
+        // Thin curved side stripes
+        let stripe = StrokeStyle(lineWidth: 2.4, lineCap: .round)
+        for y in [132.0, 146.0, 160.0] {
+            for left in [true, false] {
+                let x0: CGFloat = 57, len: CGFloat = 15
+                func m(_ x: CGFloat) -> CGFloat { left ? x : mirrored(x) }
                 var s = Path()
-                let x0: CGFloat = 54
-                let a = CGPoint(x: x0, y: y), b = CGPoint(x: x0 + len, y: y + 6), ctl = CGPoint(x: x0 + len * 0.55, y: y - 3)
-                if side {
-                    s.move(to: CGPoint(x: mirrored(a.x), y: a.y))
-                    s.addQuadCurve(to: CGPoint(x: mirrored(b.x), y: b.y), control: CGPoint(x: mirrored(ctl.x), y: ctl.y))
-                } else {
-                    s.move(to: a)
-                    s.addQuadCurve(to: b, control: ctl)
-                }
+                s.move(to: CGPoint(x: m(x0), y: y))
+                s.addQuadCurve(to: CGPoint(x: m(x0 + len), y: y + 7), control: CGPoint(x: m(x0 + len * 0.7), y: y - 1))
                 inner.stroke(s, with: .color(Palette.stripe), style: stripe)
             }
         }
@@ -218,14 +215,14 @@ enum CatRenderer {
 
     private static func earPath(left: Bool, inner: Bool) -> Path {
         let pts: [CGPoint] = inner
-            ? [CGPoint(x: 72, y: 58), CGPoint(x: 75, y: 30), CGPoint(x: 95, y: 46)]
-            : [CGPoint(x: 63, y: 68), CGPoint(x: 72, y: 17), CGPoint(x: 103, y: 44)]
+            ? [CGPoint(x: 74, y: 56), CGPoint(x: 77, y: 32), CGPoint(x: 96, y: 46)]
+            : [CGPoint(x: 64, y: 66), CGPoint(x: 73, y: 22), CGPoint(x: 104, y: 46)]
         let m = pts.map { left ? $0 : CGPoint(x: mirrored($0.x), y: $0.y) }
         var p = Path()
         p.move(to: m[0])
-        // Round the tip a little.
-        let tipA = CGPoint(x: m[1].x + (m[0].x - m[1].x) * 0.15, y: m[1].y + (m[0].y - m[1].y) * 0.15)
-        let tipB = CGPoint(x: m[1].x + (m[2].x - m[1].x) * 0.15, y: m[1].y + (m[2].y - m[1].y) * 0.15)
+        let r = inner ? 0.25 : 0.3
+        let tipA = CGPoint(x: m[1].x + (m[0].x - m[1].x) * r, y: m[1].y + (m[0].y - m[1].y) * r)
+        let tipB = CGPoint(x: m[1].x + (m[2].x - m[1].x) * r, y: m[1].y + (m[2].y - m[1].y) * r)
         p.addLine(to: tipA)
         p.addQuadCurve(to: tipB, control: m[1])
         p.addLine(to: m[2])
@@ -234,71 +231,55 @@ enum CatRenderer {
     }
 
     private static func headPath() -> Path {
-        var p = Path(ellipseIn: CGRect(x: 62, y: 40, width: 96, height: 78))
-        p.addPath(Path(ellipseIn: CGRect(x: 58, y: 70, width: 104, height: 46)))
+        var p = Path(ellipseIn: CGRect(x: 63, y: 42, width: 94, height: 74))
+        p.addPath(Path(ellipseIn: CGRect(x: 60, y: 66, width: 100, height: 52)))
         return p
     }
 
     private static func drawHead(_ c: GraphicsContext, _ p: Pose) {
-        // Ears
         for left in [true, false] {
             var e = c
-            let base = left ? CGPoint(x: 82, y: 54) : CGPoint(x: mirrored(82), y: 54)
+            let base = left ? CGPoint(x: 84, y: 54) : CGPoint(x: mirrored(84), y: 54)
             var angle = 0.0
             if left { angle -= 16 * p.earTwitch }
-            angle += (left ? -1 : 1) * 14 * p.scratch     // flatten while scratching
+            angle += (left ? -1 : 1) * 14 * p.scratch
             if p.sleeping { angle += left ? -6 : 6 }
             e.translateBy(x: base.x, y: base.y)
             e.rotate(by: .degrees(angle))
             if p.startled { e.scaleBy(x: 1, y: 1.12) }
             e.translateBy(x: -base.x, y: -base.y)
-            let outer = earPath(left: left, inner: false)
-            e.stroke(outer, with: .color(Palette.outline), style: StrokeStyle(lineWidth: 2.6, lineJoin: .round))
-            e.fill(outer, with: .color(Palette.coat))
+            e.fill(earPath(left: left, inner: false), with: .color(Palette.coat))
             e.fill(earPath(left: left, inner: true), with: .color(Palette.earInner))
         }
 
-        // Head shape (outline drawn first, so only the outside edge shows)
         let head = headPath()
-        c.stroke(Path(ellipseIn: CGRect(x: 62, y: 40, width: 96, height: 78)), with: .color(Palette.outline), lineWidth: 2.6)
-        c.stroke(Path(ellipseIn: CGRect(x: 58, y: 70, width: 104, height: 46)), with: .color(Palette.outline), lineWidth: 2.6)
         c.fill(head, with: .color(Palette.coat))
 
         var h = c
         h.clip(to: head)
-        // Lighter face center
-        h.fill(Path(ellipseIn: CGRect(x: 78, y: 62, width: 64, height: 44)), with: .color(Palette.coatLight.opacity(0.7)))
-        // Forehead "M" stripes
-        let s = StrokeStyle(lineWidth: 3.6, lineCap: .round)
-        for (a, b) in [((110.0, 42.0), (110.0, 58.0)),
-                       ((98.0, 45.0), (101.5, 58.0)),
-                       ((122.0, 45.0), (118.5, 58.0)),
-                       ((87.0, 51.0), (92.0, 60.0)),
-                       ((133.0, 51.0), (128.0, 60.0))] {
+        // Three little forehead marks
+        for (a, b) in [((100.0, 49.0), (102.0, 57.0)), ((110.0, 47.0), (110.0, 56.0)), ((120.0, 49.0), (118.0, 57.0))] {
             var line = Path()
             line.move(to: CGPoint(x: a.0, y: a.1))
             line.addLine(to: CGPoint(x: b.0, y: b.1))
-            h.stroke(line, with: .color(Palette.stripe), style: s)
+            h.stroke(line, with: .color(Palette.stripe), style: StrokeStyle(lineWidth: 4, lineCap: .round))
         }
-        // Cheek stripes
-        for (y, len) in [(80.0, 14.0), (89.0, 12.0)] {
+        // Thin cheek stripes
+        for y in [82.0, 90.0] {
             for left in [true, false] {
                 var line = Path()
-                let x0: CGFloat = 58
-                let a = CGPoint(x: left ? x0 : mirrored(x0), y: y)
-                let b = CGPoint(x: left ? x0 + len : mirrored(x0 + len), y: y + 2)
-                line.move(to: a)
-                line.addLine(to: b)
-                h.stroke(line, with: .color(Palette.stripe), style: StrokeStyle(lineWidth: 3.4, lineCap: .round))
+                let x0: CGFloat = 60
+                line.move(to: CGPoint(x: left ? x0 : mirrored(x0), y: y))
+                line.addLine(to: CGPoint(x: left ? x0 + 9 : mirrored(x0 + 9), y: y + 1.5))
+                h.stroke(line, with: .color(Palette.stripe), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
             }
         }
-        // Cream muzzle and chin
-        h.fill(Path(ellipseIn: CGRect(x: 91, y: 90, width: 38, height: 20)), with: .color(Palette.cream))
-        h.fill(Path(ellipseIn: CGRect(x: 97, y: 102, width: 26, height: 14)), with: .color(Palette.cream))
+        // White chin
+        h.fill(Path(ellipseIn: CGRect(x: 98, y: 100, width: 24, height: 14)), with: .color(Palette.cream))
 
         if p.happy {
-            h.fill(Path(ellipseIn: CGRect(x: 72, y: 92, width: 14, height: 8)), with: .color(Palette.blush.opacity(0.55)))
-            h.fill(Path(ellipseIn: CGRect(x: 134, y: 92, width: 14, height: 8)), with: .color(Palette.blush.opacity(0.55)))
+            h.fill(Path(ellipseIn: CGRect(x: 70, y: 94, width: 14, height: 8)), with: .color(Palette.blush.opacity(0.55)))
+            h.fill(Path(ellipseIn: CGRect(x: 136, y: 94, width: 14, height: 8)), with: .color(Palette.blush.opacity(0.55)))
         }
 
         drawEyes(c, p)
@@ -311,7 +292,7 @@ enum CatRenderer {
     private enum EyeStyle { case open(Double), sleep, happy, squint }
 
     private static func drawEyes(_ c: GraphicsContext, _ p: Pose) {
-        for (i, center) in [CGPoint(x: 92, y: 80), CGPoint(x: 128, y: 80)].enumerated() {
+        for (i, center) in [CGPoint(x: 90, y: 81), CGPoint(x: 130, y: 81)].enumerated() {
             let isLeft = i == 0
             let style: EyeStyle
             if p.sleeping { style = .sleep }
@@ -325,17 +306,17 @@ enum CatRenderer {
     }
 
     private static func drawEye(_ c: GraphicsContext, center: CGPoint, style: EyeStyle, isLeft: Bool, _ p: Pose) {
-        let line = StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)
+        let line = StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round)
         switch style {
         case .sleep:
             var arc = Path()
-            arc.move(to: CGPoint(x: center.x - 8, y: center.y + 1))
-            arc.addQuadCurve(to: CGPoint(x: center.x + 8, y: center.y + 1), control: CGPoint(x: center.x, y: center.y + 8))
+            arc.move(to: CGPoint(x: center.x - 9, y: center.y + 1))
+            arc.addQuadCurve(to: CGPoint(x: center.x + 9, y: center.y + 1), control: CGPoint(x: center.x, y: center.y + 8))
             c.stroke(arc, with: .color(Palette.eyeLine), style: line)
         case .happy:
             var arc = Path()
-            arc.move(to: CGPoint(x: center.x - 8, y: center.y + 3))
-            arc.addQuadCurve(to: CGPoint(x: center.x + 8, y: center.y + 3), control: CGPoint(x: center.x, y: center.y - 8))
+            arc.move(to: CGPoint(x: center.x - 9, y: center.y + 3))
+            arc.addQuadCurve(to: CGPoint(x: center.x + 9, y: center.y + 3), control: CGPoint(x: center.x, y: center.y - 8))
             c.stroke(arc, with: .color(Palette.eyeLine), style: line)
         case .squint:
             var v = Path()
@@ -347,30 +328,29 @@ enum CatRenderer {
         case .open(let openness):
             if openness < 0.12 {
                 var l = Path()
-                l.move(to: CGPoint(x: center.x - 9, y: center.y + 2))
-                l.addQuadCurve(to: CGPoint(x: center.x + 9, y: center.y + 2), control: CGPoint(x: center.x, y: center.y + 5))
+                l.move(to: CGPoint(x: center.x - 10, y: center.y + 2))
+                l.addQuadCurve(to: CGPoint(x: center.x + 10, y: center.y + 2), control: CGPoint(x: center.x, y: center.y + 5))
                 c.stroke(l, with: .color(Palette.eyeLine), style: line)
                 return
             }
-            let rx: CGFloat = p.surprised ? 11 : 10
-            let ry: CGFloat = (p.surprised ? 12 : 11) * openness
-            let shape = Path(ellipseIn: CGRect(x: center.x - rx, y: center.y - ry + (1 - openness) * 4, width: rx * 2, height: ry * 2))
+            let rx: CGFloat = p.surprised ? 13.5 : 12.5
+            let ry: CGFloat = (p.surprised ? 14 : 13) * openness
+            let shape = Path(ellipseIn: CGRect(x: center.x - rx, y: center.y - ry + (1 - openness) * 5, width: rx * 2, height: ry * 2))
             c.fill(shape, with: .radialGradient(Gradient(colors: [Palette.irisInner, Palette.irisOuter]),
                                                 center: center, startRadius: 1, endRadius: rx))
             var inside = c
             inside.clip(to: shape)
-            let px = center.x + p.gaze.dx * 4.5
-            let py = center.y + p.gaze.dy * 4.5
-            let pw: CGFloat = p.surprised ? 10 : 6.5
-            let ph: CGFloat = p.surprised ? 11 : 14
+            let px = center.x + p.gaze.dx * 5.5
+            let py = center.y + p.gaze.dy * 5
+            let pw: CGFloat = p.surprised ? 11 : 7
+            let ph: CGFloat = p.surprised ? 12 : 16
             inside.fill(Path(ellipseIn: CGRect(x: px - pw / 2, y: py - ph / 2, width: pw, height: ph)), with: .color(Palette.pupil))
             if p.fast {
-                inside.fill(sparklePath(center: CGPoint(x: px - 2, y: py - 3), radius: 4.5), with: .color(.white))
+                inside.fill(sparklePath(center: CGPoint(x: px - 2, y: py - 3), radius: 5), with: .color(.white))
             } else {
-                inside.fill(Path(ellipseIn: CGRect(x: px - 4.6, y: py - 5.8, width: 4.4, height: 4.4)), with: .color(.white))
-                inside.fill(Path(ellipseIn: CGRect(x: px + 1.4, y: py + 2.2, width: 2, height: 2)), with: .color(.white.opacity(0.85)))
+                inside.fill(Path(ellipseIn: CGRect(x: px - 5, y: py - 6.5, width: 4.6, height: 4.6)), with: .color(.white))
+                inside.fill(Path(ellipseIn: CGRect(x: px + 1.6, y: py + 2.6, width: 2.2, height: 2.2)), with: .color(.white.opacity(0.85)))
             }
-            c.stroke(shape, with: .color(Palette.eyeLine), lineWidth: 1.6)
         }
     }
 
@@ -378,16 +358,16 @@ enum CatRenderer {
 
     private static func drawNoseAndMouth(_ c: GraphicsContext, _ p: Pose) {
         var nose = Path()
-        nose.move(to: CGPoint(x: 104.5, y: 91))
-        nose.addQuadCurve(to: CGPoint(x: 115.5, y: 91), control: CGPoint(x: 110, y: 88.5))
-        nose.addQuadCurve(to: CGPoint(x: 110, y: 97), control: CGPoint(x: 114.5, y: 94.5))
-        nose.addQuadCurve(to: CGPoint(x: 104.5, y: 91), control: CGPoint(x: 105.5, y: 94.5))
+        nose.move(to: CGPoint(x: 105.5, y: 93))
+        nose.addQuadCurve(to: CGPoint(x: 114.5, y: 93), control: CGPoint(x: 110, y: 91))
+        nose.addQuadCurve(to: CGPoint(x: 110, y: 98), control: CGPoint(x: 113.5, y: 96))
+        nose.addQuadCurve(to: CGPoint(x: 105.5, y: 93), control: CGPoint(x: 106.5, y: 96))
         nose.closeSubpath()
         c.fill(nose, with: .color(Palette.nose))
 
-        let line = StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
+        let line = StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round)
         if p.happy || p.surprised {
-            let r = p.surprised && !p.happy ? CGRect(x: 106.5, y: 99, width: 7, height: 7) : CGRect(x: 104, y: 99, width: 12, height: 8)
+            let r = p.surprised && !p.happy ? CGRect(x: 107, y: 100, width: 6, height: 6) : CGRect(x: 105, y: 100, width: 10, height: 7)
             var mouth = Path()
             if p.happy {
                 mouth.move(to: CGPoint(x: r.minX, y: r.minY))
@@ -397,27 +377,32 @@ enum CatRenderer {
             } else {
                 mouth = Path(ellipseIn: r)
             }
-            c.fill(mouth, with: .color(Color(hex: 0xC4534A)))
-            c.stroke(mouth, with: .color(Palette.mouth), style: line)
+            c.fill(mouth, with: .color(Color(hex: 0xB9473F)))
         } else {
             var m = Path()
-            m.move(to: CGPoint(x: 110, y: 97))
-            m.addLine(to: CGPoint(x: 110, y: 100))
-            m.addQuadCurve(to: CGPoint(x: 103.5, y: 101), control: CGPoint(x: 106.5, y: 104))
-            m.move(to: CGPoint(x: 110, y: 100))
-            m.addQuadCurve(to: CGPoint(x: 116.5, y: 101), control: CGPoint(x: 113.5, y: 104))
+            m.move(to: CGPoint(x: 110, y: 98))
+            m.addLine(to: CGPoint(x: 110, y: 100.5))
+            m.addQuadCurve(to: CGPoint(x: 105, y: 101.5), control: CGPoint(x: 107.5, y: 104))
+            m.move(to: CGPoint(x: 110, y: 100.5))
+            m.addQuadCurve(to: CGPoint(x: 115, y: 101.5), control: CGPoint(x: 112.5, y: 104))
             c.stroke(m, with: .color(Palette.mouth), style: line)
         }
     }
 
     private static func drawWhiskers(_ c: GraphicsContext) {
         let style = StrokeStyle(lineWidth: 1.1, lineCap: .round)
-        for (from, to) in [((95.0, 98.0), (62.0, 92.0)), ((95.0, 101.0), (61.0, 102.0)), ((96.0, 104.0), (64.0, 111.0))] {
+        let sets: [((Double, Double), (Double, Double), (Double, Double))] = [
+            ((82, 96), (54, 89), (68, 91)),
+            ((82, 99), (52, 99), (67, 97.5)),
+            ((83, 102), (55, 109), (69, 104)),
+        ]
+        for (from, to, ctl) in sets {
             for left in [true, false] {
+                func m(_ x: Double) -> CGFloat { left ? x : mirrored(x) }
                 var w = Path()
-                w.move(to: CGPoint(x: left ? from.0 : mirrored(from.0), y: from.1))
-                w.addLine(to: CGPoint(x: left ? to.0 : mirrored(to.0), y: to.1))
-                c.stroke(w, with: .color(Palette.whisker.opacity(0.95)), style: style)
+                w.move(to: CGPoint(x: m(from.0), y: from.1))
+                w.addQuadCurve(to: CGPoint(x: m(to.0), y: to.1), control: CGPoint(x: m(ctl.0), y: ctl.1))
+                c.stroke(w, with: .color(Palette.whisker), style: style)
             }
         }
     }
@@ -429,41 +414,42 @@ enum CatRenderer {
         [(0, 2, true), (2, 1, false), (3, 1, false), (4, 5, false), (9, 1, false), (10, 1, false), (11, 2, true)]
 
     private static func drawKeyboard(_ c: GraphicsContext, model: CatModel, now: Double) {
-        let frame = Path(roundedRect: CGRect(x: 28, y: 176, width: 164, height: 42), cornerRadius: 10)
+        let frame = Path(roundedRect: CGRect(x: 28, y: 178, width: 164, height: 40), cornerRadius: 7)
         c.fill(frame, with: .color(Palette.kbFrame))
-        c.stroke(frame, with: .color(Color(hex: 0x5A5A62)), lineWidth: 1)
-        c.fill(Path(roundedRect: CGRect(x: 33, y: 180, width: 154, height: 33), cornerRadius: 6), with: .color(Palette.kbPlate))
+        c.stroke(frame, with: .color(Color(hex: 0x4A4A50)), lineWidth: 0.8)
 
-        let x0: CGFloat = 36, unit: CGFloat = 148 / 13, gap: CGFloat = 1.6, keyH: CGFloat = 7.6
-        let rowsY: [CGFloat] = [183, 192.5, 202]
+        let x0: CGFloat = 34, unit: CGFloat = 152 / 13, gap: CGFloat = 1.4, keyH: CGFloat = 9
+        let rowsY: [CGFloat] = [182, 192.5, 203]
         let pressedActive = now - model.pressedKey.time < 0.14
 
         func keyRect(row: Int, start: Int, span: Int) -> CGRect {
             CGRect(x: x0 + CGFloat(start) * unit + gap / 2, y: rowsY[row],
                    width: CGFloat(span) * unit - gap, height: keyH)
         }
-        func drawKey(_ r: CGRect, accent: Bool, pressed: Bool) {
-            let shadow = accent ? Palette.keyAccentShadow : Palette.keyShadow
-            let face = pressed ? (accent ? Palette.keyAccentShadow : Palette.keyPressed) : (accent ? Palette.keyAccent : Palette.key)
-            c.fill(Path(roundedRect: r.offsetBy(dx: 0, dy: 1.3), cornerRadius: 2), with: .color(shadow))
-            c.fill(Path(roundedRect: pressed ? r.offsetBy(dx: 0, dy: 1.1) : r, cornerRadius: 2), with: .color(face))
+        func drawKey(_ r: CGRect, color: Color, pressed: Bool) {
+            let face = pressed ? Palette.keyPressed : color
+            c.fill(Path(roundedRect: pressed ? r.offsetBy(dx: 0, dy: 0.8) : r, cornerRadius: 1.6), with: .color(face))
         }
 
         for row in 0..<2 {
             for col in 0..<13 {
                 let pressed = pressedActive && model.pressedKey.row == row && model.pressedKey.col == col
-                let accent = row == 0 && col == 12
-                drawKey(keyRect(row: row, start: col, span: 1), accent: accent, pressed: pressed)
+                var color = Palette.key
+                if row == 0 && (col == 0 || col == 12) { color = Palette.keyGrey }
+                if row == 1 && col == 0 { color = Palette.keyAccent }
+                if row == 1 && col == 12 { color = Palette.keyGrey }
+                drawKey(keyRect(row: row, start: col, span: 1), color: color, pressed: pressed)
             }
         }
         for cell in bottomRow {
             let pressed = pressedActive && model.pressedKey.row == 2
                 && (cell.start..<(cell.start + cell.span)).contains(model.pressedKey.col)
-            drawKey(keyRect(row: 2, start: cell.start, span: cell.span), accent: cell.accent, pressed: pressed)
+            let color = cell.start == 11 ? Palette.keyAccent : (cell.accent ? Palette.keyGrey : Palette.key)
+            drawKey(keyRect(row: 2, start: cell.start, span: cell.span), color: color, pressed: pressed)
         }
     }
 
-    // MARK: Arms and paws
+    // MARK: Arms and paws (no outlines; only a soft crease line)
 
     private static func pawOffset(sinceTap dt: Double, hover: Double) -> Double {
         if dt < 0 { return hover }
@@ -473,42 +459,48 @@ enum CatRenderer {
     }
 
     private static func drawArms(_ c: GraphicsContext, _ p: Pose, model: CatModel, now: Double) {
-        let leftShoulder = CGPoint(x: 87, y: 140), rightShoulder = CGPoint(x: 133, y: 140)
-        let restY: CGFloat = 177
+        let leftShoulder = CGPoint(x: 84, y: 142), rightShoulder = CGPoint(x: 136, y: 142)
+        let restY: CGFloat = 180
         let sleepRest: Double = p.sleeping ? 1 : 0
 
-        var leftPaw = CGPoint(x: 88, y: restY + pawOffset(sinceTap: now - model.leftTapTime, hover: p.hover) + sleepRest)
-        var rightPaw = CGPoint(x: 132, y: restY + pawOffset(sinceTap: now - model.rightTapTime, hover: p.hover) + sleepRest)
+        var leftPaw = CGPoint(x: 90, y: restY + pawOffset(sinceTap: now - model.leftTapTime, hover: p.hover) + sleepRest)
+        var rightPaw = CGPoint(x: 130, y: restY + pawOffset(sinceTap: now - model.rightTapTime, hover: p.hover) + sleepRest)
 
         if p.scratch > 0 {
-            let head = CGPoint(x: 150 + p.gaze.dx * 2.5, y: 58 + p.headDrop)
+            let head = CGPoint(x: 152 + p.gaze.dx * 2.5, y: 60 + p.headDrop)
             let wiggle = CGPoint(x: sin(now * 38) * 3, y: cos(now * 38) * 2.5)
             rightPaw = CGPoint(x: lerp(rightPaw.x, head.x + wiggle.x, p.scratch),
                                y: lerp(rightPaw.y, head.y + wiggle.y, p.scratch))
         }
-        // Little push when jumping: paws stretch down a bit.
         if p.jump > 0 {
             leftPaw.y += p.jump * 0.25
             rightPaw.y += p.jump * 0.25
         }
 
-        for (shoulder, paw) in [(leftShoulder, leftPaw), (rightShoulder, rightPaw)] {
+        for (isLeft, shoulder, paw) in [(true, leftShoulder, leftPaw), (false, rightShoulder, rightPaw)] {
             var arm = Path()
             arm.move(to: shoulder)
             arm.addLine(to: paw)
-            c.stroke(arm, with: .color(Palette.outline), style: StrokeStyle(lineWidth: 18.5, lineCap: .round))
-            c.stroke(arm, with: .color(Palette.coat), style: StrokeStyle(lineWidth: 16, lineCap: .round))
-        }
-        for paw in [leftPaw, rightPaw] {
-            let r = CGRect(x: paw.x - 12, y: paw.y - 7.5, width: 24, height: 15)
-            c.stroke(Path(ellipseIn: r), with: .color(Palette.outline), lineWidth: 2)
-            c.fill(Path(ellipseIn: r), with: .color(Palette.cream))
+            c.stroke(arm, with: .color(Palette.coat), style: StrokeStyle(lineWidth: 17, lineCap: .round))
+
+            // Soft crease along the inner side of the arm
+            let dx = paw.x - shoulder.x, dy = paw.y - shoulder.y
+            let len = max(1, hypot(dx, dy))
+            let nx = -dy / len * (isLeft ? -1 : 1), ny = dx / len * (isLeft ? -1 : 1)
+            let off: CGFloat = 7
+            var crease = Path()
+            crease.move(to: CGPoint(x: shoulder.x + dx * 0.35 + nx * off, y: shoulder.y + dy * 0.35 + ny * off))
+            crease.addLine(to: CGPoint(x: paw.x - dx * 0.12 + nx * off, y: paw.y - dy * 0.12 + ny * off))
+            c.stroke(crease, with: .color(Palette.crease), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+
+            let r = CGRect(x: paw.x - 10.5, y: paw.y - 6.5, width: 21, height: 13)
+            c.fill(Path(ellipseIn: r), with: .color(Palette.paw))
             var toes = Path()
-            for dx in [-3.5, 3.5] {
-                toes.move(to: CGPoint(x: paw.x + dx, y: paw.y + 3))
-                toes.addLine(to: CGPoint(x: paw.x + dx, y: paw.y + 6.5))
+            for tx in [-3.2, 3.2] {
+                toes.move(to: CGPoint(x: paw.x + tx, y: paw.y + 2.5))
+                toes.addLine(to: CGPoint(x: paw.x + tx, y: paw.y + 5.5))
             }
-            c.stroke(toes, with: .color(Palette.outline.opacity(0.6)), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+            c.stroke(toes, with: .color(Palette.crease), style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
         }
     }
 
