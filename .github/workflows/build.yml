@@ -1,0 +1,34 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build app
+        run: UNIVERSAL=1 scripts/build-app.sh
+
+      - name: Render pose previews
+        run: |
+          BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/DesktopCat"
+          "$BIN" --snapshot build/previews
+
+      - name: Zip app
+        run: cd build && ditto -c -k --keepParent "Desktop Cat.app" DesktopCat.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DesktopCat-app
+          path: build/DesktopCat.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pose-previews
+          path: build/previews

@@ -1,0 +1,56 @@
+import AppKit
+import SwiftUI
+
+/// `DesktopCat --snapshot <dir>` renders each pose to a PNG. Used by CI to
+/// preview the artwork without running the app interactively.
+enum Snapshot {
+    @MainActor
+    static func renderAll(to dir: URL) {
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let base: Double = 10_000
+
+        func fresh(_ configure: (CatModel) -> Void) -> CatModel {
+            let m = CatModel(now: base - 5)
+            m.gazeOverride = CGVector(dx: 0.2, dy: 0.1)
+            configure(m)
+            return m
+        }
+
+        let poses: [(String, CatModel, Double)] = [
+            ("1-idle", fresh { _ in }, base + 0.5),
+            ("2-look-left", fresh { $0.gazeOverride = CGVector(dx: -1, dy: 0.2) }, base + 0.5),
+            ("3-look-up-right", fresh { $0.gazeOverride = CGVector(dx: 0.9, dy: -0.7) }, base + 0.5),
+            ("4-typing-left-paw", fresh { m in
+                m.handleKey(.regular(leftSide: false), command: false, isRepeat: false, now: base - 0.2)
+                m.handleKey(.regular(leftSide: true), command: false, isRepeat: false, now: base - 0.05)
+            }, base),
+            ("5-typing-fast", fresh { m in
+                for i in 0..<16 { m.handleKey(.regular(leftSide: i % 2 == 0), command: false, isRepeat: false, now: base - 1.6 + Double(i) * 0.1) }
+            }, base),
+            ("6-enter-jump", fresh { m in m.handleKey(.enter, command: false, isRepeat: false, now: base - 0.25) }, base),
+            ("7-delete-scratch", fresh { m in m.handleKey(.delete, command: false, isRepeat: false, now: base - 0.3) }, base),
+            ("8-escape-startle", fresh { m in m.handleKey(.escape, command: false, isRepeat: false, now: base - 0.1) }, base),
+            ("9-petted", fresh { m in m.pet(now: base - 0.5) }, base),
+            ("10-drowsy", fresh { m in m.lastActivity = base - 60 }, base + 2),
+            ("11-sleeping", fresh { m in m.lastActivity = base - 200 }, base + 0.9),
+            ("12-cmd-wink", fresh { m in m.handleKey(.regular(leftSide: true), command: true, isRepeat: false, now: base - 0.1) }, base),
+        ]
+
+        let size = CatModel.canvasSize
+        for (name, model, now) in poses {
+            let view = CatStillView(model: model, now: now)
+                .frame(width: size.width, height: size.height)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 3
+            guard let image = renderer.nsImage,
+                  let tiff = image.tiffRepresentation,
+                  let rep = NSBitmapImageRep(data: tiff),
+                  let png = rep.representation(using: .png, properties: [:]) else {
+                print("failed: \(name)")
+                continue
+            }
+            try? png.write(to: dir.appendingPathComponent("\(name).png"))
+            print("wrote \(name).png")
+        }
+    }
+}

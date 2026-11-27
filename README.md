@@ -1,0 +1,79 @@
+# Desktop Cat 🐱
+
+一隻坐喺你 Mac 桌面、陪你打字嘅橙色虎斑貓。佢會跟住你撳嘅掣做動作，對眼仲會一路望住你個 cursor。
+
+A little orange tabby that sits on your Mac desktop behind a tiny keyboard. It types along with you and its eyes follow your cursor.
+
+![poses](docs/poses.png)
+
+## 佢識做咩
+
+| 你做咩 | 貓貓做咩 |
+| --- | --- |
+| 打字 | 左手邊嘅掣用左手、右手邊嘅掣用右手，拍鍵盤 |
+| 打得好快（每秒 6 下以上） | 眼發光、周圍閃閃，條尾擺得快啲 |
+| Enter | 跳起，開心笑 |
+| Delete / Backspace | 瞇埋眼，用手抓頭 |
+| Space | 兩隻手一齊拍 |
+| Esc | 嚇親，毛都企埋 |
+| Tab | 郁吓隻耳 |
+| ⌘ + 任何掣 | 眨一隻眼 |
+| ← → ↑ ↓ | 望去嗰個方向，側吓個頭 |
+| 撳一下隻貓 | 開心，飄心心 |
+| 45 秒冇打字 | 眼瞓 |
+| 2 分鐘冇打字 | 瞓著，Zzz。再打字就會嚇醒 |
+| 郁 mouse | 對眼跟住 cursor |
+
+隻貓可以拖去任何位置（會記住位置），預設永遠喺最上層。Menu bar 有個貓仔 icon，可以收埋/叫出隻貓、改大小（細/中/大）、開關置頂、開機自動啟動、離開。喺隻貓上面撳右掣都有同一個 menu。
+
+## 私隱
+
+App 只係睇「撳咗邊一類掣」（例如 Enter、Delete、左手邊嘅掣），**唔會讀你打咗咩字，唔會記錄、儲存或者傳送任何嘢**，亦都冇任何上網功能。可以睇 [`InputMonitor.swift`](Sources/DesktopCat/InputMonitor.swift) 同 [`KeyCategory.swift`](Sources/DesktopCat/KeyCategory.swift)。
+
+## 安裝（最簡單：下載）
+
+1. 去 [Actions](../../actions/workflows/build.yml)，揀最新一個 ✅ 成功嘅 run，喺 **Artifacts** 下載 `DesktopCat-app`。
+2. 解壓兩次（GitHub 會再包多一層 zip），得到 `Desktop Cat.app`，拉入「應用程式」(Applications)。
+3. 因為 app 冇 Apple 簽名，第一次開要喺 Terminal 行：
+   ```bash
+   xattr -dr com.apple.quarantine "/Applications/Desktop Cat.app"
+   ```
+   然後雙擊開啟。（或者喺 Finder 撳右掣 → 打開 → 打開。）
+4. 第一次開會問你攞「輔助使用」(Accessibility) 權限：去 **系統設定 → 私隱與安全性 → 輔助使用**，剔返 **Desktop Cat**。剔完幾秒內貓貓就會開始跟你打字，唔使重開。
+
+> 每次更新新版本之後，macOS 可能會當佢係新 app。如果貓貓唔再跟你打字，去「輔助使用」入面揀 Desktop Cat 撳「−」刪咗佢，再重新開 app 批多次就得。
+
+## 自己 build
+
+要 macOS 13 或以上，同 Xcode 15+（或者 Command Line Tools，有 Swift 5.9+）。
+
+```bash
+git clone https://github.com/rayson1728/desktop-pet.git
+cd desktop-pet
+scripts/build-app.sh          # Apple Silicon（例如 M2 Pro）
+open "build/Desktop Cat.app"
+```
+
+想要 Intel + Apple Silicon 通用版：`UNIVERSAL=1 scripts/build-app.sh`。
+
+開發時可以直接 `swift run`，不過咁樣權限會算落 Terminal 度，所以平時用都係建議用 `.app`。
+
+預覽所有動作（輸出 PNG）：
+
+```bash
+swift run DesktopCat --snapshot previews
+```
+
+## 程式結構
+
+| 檔案 | 做咩 |
+| --- | --- |
+| `App.swift` | 入口、menu bar、設定 |
+| `PetWindow.swift` | 透明、冇邊、置頂嘅視窗，拖動同撳貓 |
+| `InputMonitor.swift` | 全局鍵盤監察（只睇 key code） |
+| `KeyCategory.swift` | 將 key code 分類 |
+| `CatModel.swift` | 記住幾時發生咩事（打字、Enter、瞓覺…） |
+| `CatRenderer.swift` | 用 SwiftUI Canvas 畫隻貓同所有動畫 |
+| `Snapshot.swift` | 輸出每個動作嘅預覽圖 |
+
+隻貓全部用 code 畫，冇用圖片。想改毛色，改 `CatRenderer.swift` 頂部嘅 `Palette` 就得。
