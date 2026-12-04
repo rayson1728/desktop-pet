@@ -134,6 +134,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
         water.intervalMinutes = WaterTracker.intervals[sender.tag].minutes
     }
 
+    @objc private func toggleWater() {
+        water.enabled.toggle()
+        if !water.enabled {
+            model.waterReminder = false
+            waterPanel?.closeQuietly()
+            waterPanel = nil
+        }
+    }
+
     @objc private func undoWater() { water.undoLast() }
 
     // MARK: Window placement
@@ -226,22 +235,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
             log.submenu = logMenu
             menu.addItem(log)
         }
-        let interval = NSMenuItem(title: "提示飲水", action: nil, keyEquivalent: "")
-        let intervalMenu = NSMenu()
-        for (i, opt) in WaterTracker.intervals.enumerated() {
-            let it = item(opt.minutes > 0 ? "每 \(opt.title)" : opt.title, #selector(setWaterInterval(_:)))
-            it.tag = i
-            it.state = opt.minutes == water.intervalMinutes ? .on : .off
-            intervalMenu.addItem(it)
+        let toggle = item("提示飲水", #selector(toggleWater))
+        toggle.state = water.enabled ? .on : .off
+        menu.addItem(toggle)
+        if water.enabled {
+            let interval = NSMenuItem(title: "隔幾耐提一次", action: nil, keyEquivalent: "")
+            let intervalMenu = NSMenu()
+            for (i, opt) in WaterTracker.intervals.enumerated() {
+                let it = item("每 \(opt.title)", #selector(setWaterInterval(_:)))
+                it.tag = i
+                it.state = opt.minutes == water.intervalMinutes ? .on : .off
+                intervalMenu.addItem(it)
+            }
+            if let mins = water.minutesUntilNext {
+                intervalMenu.addItem(.separator())
+                let next = NSMenuItem(title: "下次提示：\(mins) 分鐘後", action: nil, keyEquivalent: "")
+                next.isEnabled = false
+                intervalMenu.addItem(next)
+            }
+            interval.submenu = intervalMenu
+            menu.addItem(interval)
         }
-        if let mins = water.minutesUntilNext {
-            intervalMenu.addItem(.separator())
-            let next = NSMenuItem(title: "下次提示：\(mins) 分鐘後", action: nil, keyEquivalent: "")
-            next.isEnabled = false
-            intervalMenu.addItem(next)
-        }
-        interval.submenu = intervalMenu
-        menu.addItem(interval)
 
         menu.addItem(.separator())
         let watch = item("有通知時提我（\(keywords.joined(separator: " / "))）", #selector(toggleWatch))

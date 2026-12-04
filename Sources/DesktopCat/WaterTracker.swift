@@ -6,7 +6,7 @@ import SwiftUI
 final class WaterTracker {
     static let amounts = [150, 250, 350]
     static let intervals: [(title: String, minutes: Int)] = [
-        ("30 分鐘", 30), ("45 分鐘", 45), ("1 個鐘", 60), ("1.5 個鐘", 90), ("2 個鐘", 120), ("唔使提", 0),
+        ("30 分鐘", 30), ("45 分鐘", 45), ("1 個鐘", 60), ("1.5 個鐘", 90), ("2 個鐘", 120),
     ]
     static let snoozeMinutes = 10
 
@@ -22,6 +22,12 @@ final class WaterTracker {
         set { defaults.set(newValue, forKey: "waterInterval"); reschedule() }
     }
 
+    /// Master on/off switch for reminders (logging still works when off).
+    var enabled: Bool {
+        get { defaults.object(forKey: "waterEnabled") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "waterEnabled"); reschedule() }
+    }
+
     var dailyGoal: Int {
         get { defaults.object(forKey: "waterGoal") as? Int ?? 2000 }
         set { defaults.set(newValue, forKey: "waterGoal") }
@@ -35,7 +41,7 @@ final class WaterTracker {
     /// Next reminder one full interval from now.
     func reschedule() {
         let mins = intervalMinutes
-        nextDue = mins > 0 ? Date().addingTimeInterval(Double(mins) * 60) : .distantFuture
+        nextDue = enabled && mins > 0 ? Date().addingTimeInterval(Double(mins) * 60) : .distantFuture
     }
 
     func snooze() {
@@ -48,7 +54,7 @@ final class WaterTracker {
     }
 
     private func tick() {
-        guard Date() >= nextDue else { return }
+        guard enabled, Date() >= nextDue else { return }
         // Wait a full interval before asking again, even if this one is ignored.
         reschedule()
         onRemind?()
