@@ -767,8 +767,8 @@ extension CatRenderer {
         var arc = Path()
         arc.move(to: mouth)
         arc.addCurve(to: land,
-                     control1: CGPoint(x: mouth.x - 45, y: mouth.y - 85 + wobble),
-                     control2: CGPoint(x: land.x + 25, y: mouth.y - 70 - wobble))
+                     control1: CGPoint(x: mouth.x - 75, y: mouth.y + 6 + wobble * 0.5),
+                     control2: CGPoint(x: land.x + 5, y: mouth.y - 105 - wobble))
         let trimmed = arc.trimmedPath(from: 0, to: amount)
         let band: CGFloat = 5
         for (i, color) in rainbowColors.enumerated() {
