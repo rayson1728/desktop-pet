@@ -10,7 +10,7 @@ A little orange tabby that sits on your Mac desktop behind a tiny keyboard. It t
 
 | 你做咩 | 貓貓做咩 |
 | --- | --- |
-| 打字 | 左手邊嘅掣用左手、右手邊嘅掣用右手，拍鍵盤 |
+| 打字 | 用手拍鍵盤。貓貓同鍵盤都係對住你，所以你撳左手邊嘅掣，佢用佢自己嘅左手（即係你睇落右邊嗰隻） |
 | 打得好快（每秒 6 下以上） | 眼發光、周圍閃閃，條短尾擺得快啲 |
 | Enter | 跳起，開心笑 |
 | Delete / Backspace | 瞇埋眼，用手抓頭 |

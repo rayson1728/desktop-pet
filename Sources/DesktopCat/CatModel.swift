@@ -102,20 +102,21 @@ final class CatModel {
             pressedKey = (2, 6, now)
         case .escape:
             startleTime = now
-            leftTapTime = now
+            rightTapTime = now
             pressedKey = (0, 0, now)
         case .tab:
             earTwitchTime = now
-            leftTapTime = now
+            rightTapTime = now
             pressedKey = (1, 0, now)
         case let .arrow(dx, dy):
             arrowTime = now
             arrowDir = CGVector(dx: dx, dy: dy)
-            rightTapTime = now
+            leftTapTime = now
             pressedKey = (2, 11, now)
         case let .regular(left):
             if command { winkTime = now }
-            if left { leftTapTime = now } else { rightTapTime = now }
+            // The cat faces us, so its left paw is on our right.
+            if left { rightTapTime = now } else { leftTapTime = now }
             let row = Int.random(in: 0...1)
             pressedKey = (row, left ? Int.random(in: 1...5) : Int.random(in: 7...11), now)
         }

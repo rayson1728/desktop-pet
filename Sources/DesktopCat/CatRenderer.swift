@@ -421,11 +421,13 @@ enum CatRenderer {
         c.stroke(frame, with: .color(Color(hex: 0x4A4A50)), lineWidth: 0.8)
 
         let x0: CGFloat = 34, unit: CGFloat = 152 / 13, gap: CGFloat = 1.4, keyH: CGFloat = 9
-        let rowsY: [CGFloat] = [182, 192.5, 203]
+        // The keyboard faces the cat, so from our side it is rotated 180°:
+        // the space bar row is nearest the cat's paws.
+        let rowsY: [CGFloat] = [203, 192.5, 182]
         let pressedActive = now - model.pressedKey.time < 0.14
 
         func keyRect(row: Int, start: Int, span: Int) -> CGRect {
-            CGRect(x: x0 + CGFloat(start) * unit + gap / 2, y: rowsY[row],
+            CGRect(x: x0 + CGFloat(13 - start - span) * unit + gap / 2, y: rowsY[row],
                    width: CGFloat(span) * unit - gap, height: keyH)
         }
         func drawKey(_ r: CGRect, color: Color, pressed: Bool) {
