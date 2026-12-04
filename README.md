@@ -54,11 +54,11 @@ App 只係睇「撳咗邊一類掣」（例如 Enter、Delete、左手邊嘅掣�
 
 ## 安裝（最簡單：下載）
 
-1. 去 [Actions](../../actions/workflows/build.yml)，揀最新一個 ✅ 成功嘅 run，喺 **Artifacts** 下載 `DesktopCat-app`。
-2. 解壓兩次（GitHub 會再包多一層 zip），得到 `Desktop Cat.app`，拉入「應用程式」(Applications)。
+1. 下載 **[DesktopCat.zip](https://github.com/rayson1728/desktop-pet/releases/latest/download/DesktopCat.zip)**（永遠係最新版）。
+2. 解壓得到 `Desktop Cat.app`，拉入「應用程式」(Applications)。
 3. 因為 app 冇 Apple 簽名，第一次開要喺 Terminal 行：
    ```bash
-   xattr -dr com.apple.quarantine "/Applications/Desktop Cat.app"
+   xattr -cr "/Applications/Desktop Cat.app"
    ```
    然後雙擊開啟。（或者喺 Finder 撳右掣 → 打開 → 打開。）
 4. 第一次開會問你攞「輔助使用」(Accessibility) 權限：去 **系統設定 → 私隱與安全性 → 輔助使用**，剔返 **Desktop Cat**。剔完幾秒內貓貓就會開始跟你打字，唔使重開。
