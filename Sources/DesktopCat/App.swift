@@ -105,9 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
 
     private func beginBreak() {
         guard !model.breakWaitingForClick else { return }
-        // Aim the rainbow towards the middle of the screen.
-        let vf = (window.screen ?? NSScreen.main)?.visibleFrame ?? window.frame
-        model.startBreak(facingLeft: window.frame.midX > vf.midX)
+        model.startBreak()
         NSSound(named: "Glass")?.play()
     }
 

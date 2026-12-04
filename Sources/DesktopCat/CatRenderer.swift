@@ -215,14 +215,8 @@ enum CatRenderer {
         }
         drawArms(cat, pose, model: model, now: now)
         if pose.vomit > 0 {
-            var rg = cat
-            if !model.breakFacingLeft {
-                rg.translateBy(x: 220, y: 0)
-                rg.scaleBy(x: -1, y: 1)
-            }
-            let mouth = CGPoint(x: 110 + (model.breakFacingLeft ? 1 : -1) * pose.gaze.dx * 2.5,
-                                y: 106 + pose.gaze.dy * 1.5 + pose.headDrop)
-            drawRainbow(rg, from: mouth, amount: pose.vomit, t: pose.t)
+            let mouth = CGPoint(x: 110 + pose.gaze.dx * 2.5, y: 108 + pose.gaze.dy * 1.5 + pose.headDrop)
+            drawRainbow(cat, from: mouth, amount: pose.vomit, t: pose.t)
             drawBubble(cat, text: "起身郁吓啦！", age: 1, hold: true, exclaim: false)
         }
         drawEffects(cat, pose, model: model, now: now)
@@ -759,40 +753,48 @@ extension CatRenderer {
         Color(hex: 0x7CCB6B), Color(hex: 0x5AAEE8), Color(hex: 0x9B7FD9),
     ]
 
-    /// A big rainbow arc shooting out of the mouth and landing far to the left
-    /// (the context is mirrored when the cat should aim right).
+    /// A twisting rainbow ribbon pouring straight down in front of the cat
+    /// into a little rainbow puddle.
     fileprivate static func drawRainbow(_ g: GraphicsContext, from mouth: CGPoint, amount: Double, t: Double) {
-        let land = CGPoint(x: mouth.x - 178, y: 205)
-        let wobble = CGFloat(sin(t * 6)) * 6
-        var arc = Path()
-        arc.move(to: mouth)
-        arc.addCurve(to: land,
-                     control1: CGPoint(x: mouth.x - 75, y: mouth.y + 6 + wobble * 0.5),
-                     control2: CGPoint(x: land.x + 5, y: mouth.y - 105 - wobble))
-        let trimmed = arc.trimmedPath(from: 0, to: amount)
-        let band: CGFloat = 5
+        let ground: CGFloat = 214
+        let bottom = mouth.y + (ground - mouth.y) * CGFloat(amount)
+        let band: CGFloat = 4.2
+
+        // Puddle first, so the stream lands on top of it
+        if amount >= 1 {
+            for (i, color) in rainbowColors.enumerated().reversed() {
+                let w = 30 + CGFloat(i) * 9 + CGFloat(sin(t * 3)) * 2
+                g.fill(Path(ellipseIn: CGRect(x: mouth.x - w / 2, y: ground - 4 - CGFloat(i) * 0.6, width: w, height: 8 + CGFloat(i) * 1.2)),
+                       with: .color(color))
+            }
+        }
+
+        // Ribbon: each band is offset sideways by a twisting factor, so the
+        // colours narrow and flip as the ribbon turns.
         for (i, color) in rainbowColors.enumerated() {
-            let off = (CGFloat(i) - 2.5) * band
-            g.stroke(trimmed.applying(CGAffineTransform(translationX: 0, y: off)),
-                     with: .color(color), style: StrokeStyle(lineWidth: band + 0.8, lineCap: .round))
+            var path = Path()
+            var y = mouth.y
+            var first = true
+            while y <= bottom {
+                let d = Double(y - mouth.y)
+                let twist = cos(d * 0.07 - t * 5)
+                let sway = CGFloat(sin(d * 0.045 - t * 2.5)) * 3
+                let x = mouth.x + sway + (CGFloat(i) - 2.5) * band * CGFloat(twist)
+                if first { path.move(to: CGPoint(x: x, y: y)); first = false } else { path.addLine(to: CGPoint(x: x, y: y)) }
+                y += 2
+            }
+            g.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: band + 1, lineCap: .round, lineJoin: .round))
         }
-        var shimmer = g
-        shimmer.opacity = 0.5
-        shimmer.stroke(trimmed, with: .color(.white),
-                       style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [4, 16], dashPhase: -CGFloat(t * 60)))
+
+        // Sparkles around the stream and the puddle
         guard amount >= 1 else { return }
-        for i in 0..<7 {
-            let ang = Double(i) / 7 * .pi + t * 0.5
-            let r = 10 + 8 * sin(t * 5 + Double(i))
-            let pt = CGPoint(x: land.x + CGFloat(cos(ang) * r * 1.6), y: land.y - 4 - CGFloat(abs(sin(ang)) * r))
-            let tw = 0.5 + 0.5 * sin(t * 9 + Double(i) * 1.3)
-            g.fill(sparklePath(center: pt, radius: 2.5 + 3.5 * tw), with: .color(rainbowColors[i % 6].opacity(0.6 + 0.4 * tw)))
-        }
-        for k in [0.3, 0.55, 0.8] {
-            let p = arc.trimmedPath(from: k - 0.01, to: k).currentPoint ?? mouth
-            let tw = 0.5 + 0.5 * sin(t * 7 + k * 10)
-            g.fill(sparklePath(center: CGPoint(x: p.x, y: p.y - 22), radius: 3 + 3 * tw),
-                   with: .color(Palette.sparkle.opacity(0.5 + 0.5 * tw)))
+        let spots: [CGPoint] = [
+            CGPoint(x: mouth.x - 30, y: 150), CGPoint(x: mouth.x + 28, y: 170),
+            CGPoint(x: mouth.x - 44, y: 204), CGPoint(x: mouth.x + 46, y: 200), CGPoint(x: mouth.x + 6, y: 222),
+        ]
+        for (i, pt) in spots.enumerated() {
+            let tw = 0.5 + 0.5 * sin(t * 8 + Double(i) * 1.7)
+            g.fill(sparklePath(center: pt, radius: 2.5 + 3.5 * tw), with: .color(rainbowColors[i % 6].opacity(0.55 + 0.45 * tw)))
         }
     }
 }
