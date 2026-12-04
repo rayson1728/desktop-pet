@@ -168,7 +168,7 @@ struct WaterPromptView: View {
                                 .font(.system(size: 18))
                             Text("\(ml) ml").font(.system(size: 12, weight: .semibold, design: .rounded))
                         }
-                        .frame(width: 72, height: 50)
+                        .frame(width: 66, height: 50)
                     }
                     .buttonStyle(.bordered)
                     .tint(blue)
@@ -179,11 +179,17 @@ struct WaterPromptView: View {
                 HStack {
                     Text("今日飲咗").foregroundColor(.secondary)
                     Spacer()
-                    Text("\(total) / \(goal) ml").fontWeight(.semibold)
+                    Text(verbatim: "\(total) / \(goal) ml").fontWeight(.semibold)
                 }
                 .font(.system(size: 12, design: .rounded))
-                ProgressView(value: min(1, Double(total) / Double(max(goal, 1))))
-                    .tint(blue)
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.secondary.opacity(0.2))
+                        Capsule().fill(blue)
+                            .frame(width: geo.size.width * min(1, Double(total) / Double(max(goal, 1))))
+                    }
+                }
+                .frame(height: 8)
                 if !entries.isEmpty {
                     Text(entries.suffix(6).map { "\($0.time) \($0.ml)ml" }.joined(separator: " · "))
                         .font(.system(size: 10, design: .rounded))
@@ -201,6 +207,6 @@ struct WaterPromptView: View {
         .padding(.horizontal, 16)
         .padding(.top, 30)
         .padding(.bottom, 14)
-        .frame(width: 270, alignment: .leading)
+        .frame(width: 290, alignment: .leading)
     }
 }

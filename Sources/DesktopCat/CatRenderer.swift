@@ -492,10 +492,10 @@ enum CatRenderer {
                                y: lerp(rightPaw.y, head.y + wiggle.y, p.scratch))
         }
         if p.drink > 0 {
-            let cupY = 118 + p.headDrop * 0.5
-            leftPaw = CGPoint(x: lerp(leftPaw.x, 97, p.drink), y: lerp(leftPaw.y, cupY, p.drink))
-            rightPaw = CGPoint(x: lerp(rightPaw.x, 123, p.drink), y: lerp(rightPaw.y, cupY, p.drink))
-            drawCup(c, center: CGPoint(x: 110, y: lerp(176, cupY - 2, p.drink)),
+            let cupY = 116 + p.headDrop * 0.5
+            leftPaw = CGPoint(x: lerp(leftPaw.x, 94, p.drink), y: lerp(leftPaw.y, cupY + 9, p.drink))
+            rightPaw = CGPoint(x: lerp(rightPaw.x, 126, p.drink), y: lerp(rightPaw.y, cupY + 9, p.drink))
+            drawCup(c, center: CGPoint(x: 110, y: lerp(172, cupY, p.drink)),
                     level: p.sipping ? max(0.25, 0.8 - (now - model.drinkTime - 0.35) * 0.25) : (now - model.drinkTime > 1 ? 0.25 : 0.8),
                     tilt: p.sipping ? -10 - sin(p.t * 9) * 3 : 0)
         }
@@ -566,7 +566,7 @@ enum CatRenderer {
         var g = c
         g.translateBy(x: center.x, y: center.y)
         g.rotate(by: .degrees(tilt))
-        let w: CGFloat = 22, h: CGFloat = 26
+        let w: CGFloat = 28, h: CGFloat = 32
         var glass = Path()
         glass.move(to: CGPoint(x: -w / 2, y: -h / 2))
         glass.addLine(to: CGPoint(x: w / 2, y: -h / 2))
@@ -585,10 +585,10 @@ enum CatRenderer {
         g.stroke(Path(CGRect(x: -w / 2, y: -h / 2 - 0.5, width: w, height: 1)), with: .color(Color(hex: 0x9FD6EE)), lineWidth: 1)
     }
 
-    private static func drawBubble(_ c: GraphicsContext, text: String, age: Double, hold: Bool = false) {
+    private static func drawBubble(_ c: GraphicsContext, text: String, age: Double, hold: Bool = false, exclaim: Bool = true) {
         let pop = age < 0.18 ? smooth(age / 0.18) : (!hold && age > 3.2 ? 1 - smooth((age - 3.2) / 0.3) : 1)
         guard pop > 0 else { return }
-        let label = text + "!"
+        let label = exclaim ? text + "!" : text
         let width = min(96, CGFloat(label.count) * 7.6 + 18)
         let rect = CGRect(x: 214 - width, y: -32, width: width, height: 24)
         var b = c
@@ -651,11 +651,11 @@ enum CatRenderer {
             t.opacity = sin(.pi * k)
             t.draw(Text("+\(model.drinkAmount)ml").font(.system(size: 14, weight: .heavy, design: .rounded))
                     .foregroundColor(Color(hex: 0x3BA3D9)),
-                   at: CGPoint(x: 168, y: 34 - k * 30))
+                   at: CGPoint(x: 182, y: 30 - k * 34))
         }
 
         if model.waterReminder && !p.noticing {
-            drawBubble(c, text: "飲水喇💧", age: 1, hold: true)
+            drawBubble(c, text: "飲水喇 💧", age: 1, hold: true, exclaim: false)
         } else if p.noticing {
             drawBubble(c, text: model.noticeName, age: now - model.noticeTime)
         } else if p.surprised {
