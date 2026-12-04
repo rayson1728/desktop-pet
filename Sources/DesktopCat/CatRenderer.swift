@@ -74,6 +74,8 @@ private struct Pose {
     /// 0 = cup down, 1 = cup at mouth
     var drink: Double
     var sipping: Bool
+    /// 0 = paws on keyboard, 1 = holding the cup up, waiting for you
+    var hold: Double
 
     init(model: CatModel, now: Double) {
         t = now - model.startTime
@@ -93,6 +95,7 @@ private struct Pose {
             drink = 0
             sipping = false
         }
+        hold = model.waterReminder && drink == 0 ? smooth((now - model.reminderTime) / 0.4) : 0
         let noticeDt = now - model.noticeTime
         if noticeDt >= 0 && noticeDt < 0.3 { jump = max(jump, sin(.pi * noticeDt / 0.3) * 8) }
 
@@ -491,11 +494,18 @@ enum CatRenderer {
             rightPaw = CGPoint(x: lerp(rightPaw.x, head.x + wiggle.x, p.scratch),
                                y: lerp(rightPaw.y, head.y + wiggle.y, p.scratch))
         }
+        if p.hold > 0 && p.drink == 0 {
+            let bob = sin(p.t * 3) * 1.5
+            let cupY = 140 + bob
+            leftPaw = CGPoint(x: lerp(leftPaw.x, 94, p.hold), y: lerp(leftPaw.y, cupY + 9, p.hold))
+            rightPaw = CGPoint(x: lerp(rightPaw.x, 126, p.hold), y: lerp(rightPaw.y, cupY + 9, p.hold))
+            drawCup(c, center: CGPoint(x: 110, y: lerp(176, cupY, p.hold)), level: 0.82, tilt: 0)
+        }
         if p.drink > 0 {
             let cupY = 116 + p.headDrop * 0.5
             leftPaw = CGPoint(x: lerp(leftPaw.x, 94, p.drink), y: lerp(leftPaw.y, cupY + 9, p.drink))
             rightPaw = CGPoint(x: lerp(rightPaw.x, 126, p.drink), y: lerp(rightPaw.y, cupY + 9, p.drink))
-            drawCup(c, center: CGPoint(x: 110, y: lerp(172, cupY, p.drink)),
+            drawCup(c, center: CGPoint(x: 110, y: lerp(140, cupY, p.drink)),
                     level: p.sipping ? max(0.25, 0.8 - (now - model.drinkTime - 0.35) * 0.25) : (now - model.drinkTime > 1 ? 0.25 : 0.8),
                     tilt: p.sipping ? -10 - sin(p.t * 9) * 3 : 0)
         }

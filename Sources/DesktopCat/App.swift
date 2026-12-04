@@ -85,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
         water.onRemind = { [weak self] in
             guard let self else { return }
             self.model.remindWater()
-            NSSound(named: "Glass")?.play()
+            Meow.play()
             self.showWaterPanel(reminder: true)
         }
         water.start()

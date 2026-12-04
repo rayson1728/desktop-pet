@@ -38,6 +38,7 @@ final class CatModel {
     var drinkTime: Double = -100
     var drinkAmount: Int = 0
     var waterReminder = false
+    var reminderTime: Double = -100
     static let drinkDuration: Double = 3.0
     var noticeName: String = ""
     var recentKeys: [Double] = []
@@ -149,6 +150,7 @@ final class CatModel {
     func remindWater(now: Double = CatModel.now) {
         if isSleeping(now) { wakeTime = now }
         lastActivity = now
+        if !waterReminder { reminderTime = now }
         waterReminder = true
     }
 
