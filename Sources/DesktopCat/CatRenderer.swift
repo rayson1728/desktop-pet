@@ -215,7 +215,7 @@ enum CatRenderer {
         }
         drawArms(cat, pose, model: model, now: now)
         if pose.vomit > 0 {
-            let mouth = CGPoint(x: 110 + pose.gaze.dx * 2.5, y: 108 + pose.gaze.dy * 1.5 + pose.headDrop)
+            let mouth = CGPoint(x: 110 + pose.gaze.dx * 2.5, y: 111 + pose.gaze.dy * 1.5 + pose.headDrop)
             drawRainbow(cat, from: mouth, amount: pose.vomit, t: pose.t)
             drawBubble(cat, text: "起身郁吓啦！", age: 1, hold: true, exclaim: false)
         }
@@ -432,7 +432,7 @@ enum CatRenderer {
 
         let line = StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round)
         if p.vomit > 0 {
-            let w = 12 + 4 * p.vomit, h = 8 + 10 * p.vomit
+            let w = 14 + 24 * p.vomit, h = 8 + 15 * p.vomit
             let r = CGRect(x: 110 - w / 2, y: 99, width: w, height: h)
             c.fill(Path(ellipseIn: r.insetBy(dx: -2.5, dy: -2)), with: .color(Palette.cream))
             c.fill(Path(ellipseIn: r), with: .color(Color(hex: 0x7A2E2A)))
