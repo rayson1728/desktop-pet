@@ -15,6 +15,14 @@ jobs:
       - name: Build app
         run: UNIVERSAL=1 scripts/build-app.sh
 
+      - name: Check app
+        run: |
+          APP="build/Desktop Cat.app"
+          lipo -archs "$APP/Contents/MacOS/DesktopCat"
+          vtool -show-build "$APP/Contents/MacOS/DesktopCat" | grep -E "minos|platform" | sort -u
+          ls -l "$APP/Contents/MacOS/"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+
       - name: Render pose previews
         run: |
           BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/DesktopCat"
