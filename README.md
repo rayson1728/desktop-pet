@@ -25,6 +25,17 @@ A little orange tabby that sits on your Mac desktop behind a tiny keyboard. It t
 | 郁 mouse | 對眼跟住 cursor |
 | Claude / Muse / Grok 有通知 | 彈起身，耳仔企起，望去右上角睇通知，頭頂出個對話框話你知係邊個（例如「Claude!」） |
 
+### 飲水提示 💧
+
+- 夠鐘（預設每 1 個鐘）會「叮」一聲，貓貓雙手攞起杯水，頭頂出「飲水喇 💧」，旁邊彈個小視窗。
+- 揀 **150 / 250 / 350 ml**，貓貓就會飲水，頭頂飄「+250ml」。唔得閒可以揀「遲 10 分鐘再提我」。彈窗閂咗嘅話，撳一下貓貓會再開返。
+- Menu bar：
+  - **💧 今日飲咗 X / 2000 ml**：睇今日總數，撳落去可以隨時自己記一杯
+  - **今日紀錄**：逐次幾點飲咗幾多，記錯可以取消最後一次
+  - **提示飲水**：開關成個提示功能
+  - **隔幾耐提一次**：30 分鐘、45 分鐘、1 個鐘、1.5 個鐘、2 個鐘
+- 紀錄只儲喺你部 Mac（UserDefaults），每日自動由 0 開始。
+
 ### 通知提醒
 
 App 會用同一個「輔助使用」權限，睇住右上角彈出嚟嘅通知，同埋 Dock icon 上面嘅紅色數字。如果通知入面（app 名、標題或者寄件人名）有 Claude、Muse 或者 Grok，貓貓就會有反應。所以無論係 Claude app 本身彈通知，定係 Telegram / Discord 入面叫 Claude、Muse、Grok 嘅 bot send 嘢嚟，都會觸發。
