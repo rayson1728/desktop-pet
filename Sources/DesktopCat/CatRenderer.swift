@@ -788,7 +788,7 @@ extension CatRenderer {
 
         // Rainbow out of the mouth, pouring down in front (drawn behind the cat)
         if rainbow > 0 {
-            let mouth = CGPoint(x: headC.x - 20, y: headC.y + 13)
+            let mouth = CGPoint(x: headC.x - 22, y: headC.y + 13)
             var arc = Path()
             arc.move(to: mouth)
             arc.addQuadCurve(to: CGPoint(x: mouth.x - 74, y: 197), control: CGPoint(x: mouth.x - 66, y: mouth.y - 8))
@@ -903,14 +903,34 @@ extension CatRenderer {
             g.fill(Path(ellipseIn: CGRect(x: px - 3.5, y: eye.y - 5.5, width: 3.4, height: 3.4)), with: .color(.white))
         }
 
-        // Mouth: yawn or rainbow
-        let open = max(yawn, rainbow > 0 ? 0.8 : 0)
-        if open > 0 {
-            let w = 8 + 4 * open, hgt = 4 + 9 * open
-            let r = CGRect(x: h.x - 22 - w / 2, y: h.y + 11, width: w, height: hgt)
-            g.fill(Path(ellipseIn: r), with: .color(Color(hex: 0x8E3A34)))
-            g.fill(Path(ellipseIn: CGRect(x: r.minX + 2, y: r.maxY - hgt * 0.45, width: w - 4, height: hgt * 0.4)),
-                   with: .color(Color(hex: 0xE88A8A)))
+        // Mouth: a side-view open jaw (wedge) for the yawn or the rainbow
+        let open = max(yawn, rainbow > 0 ? 0.75 : 0)
+        if open > 0.05 {
+            let corner = pt(-11, 11)
+            let upper = pt(-27, 8)
+            let lower = pt(-21, 9 + 11 * open)
+            var m = Path()
+            m.move(to: corner)
+            m.addQuadCurve(to: upper, control: pt(-19, 8))
+            m.addQuadCurve(to: lower, control: pt(-28, 9 + 8 * open))
+            m.addQuadCurve(to: corner, control: pt(-14, 12 + 6 * open))
+            m.closeSubpath()
+            g.fill(m, with: .color(Color(hex: 0x7A2E2A)))
+            var inside = g
+            inside.clip(to: m)
+            // Tongue
+            inside.fill(Path(ellipseIn: CGRect(x: lower.x - 4, y: lower.y - 5 * open - 1, width: 13, height: 8)),
+                        with: .color(Color(hex: 0xEE8C8C)))
+            // Little fang
+            var fang = Path()
+            fang.move(to: pt(-25.5, 8.4)); fang.addLine(to: pt(-22.5, 8.4)); fang.addLine(to: pt(-24.2, 12))
+            fang.closeSubpath()
+            g.fill(fang, with: .color(.white))
+        } else {
+            // Closed mouth: tiny curve under the nose
+            var m = Path()
+            m.move(to: pt(-27, 9)); m.addQuadCurve(to: pt(-20, 11), control: pt(-24, 12))
+            g.stroke(m, with: .color(Palette.mouth), style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
         }
 
         // Whiskers
