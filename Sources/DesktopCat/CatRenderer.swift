@@ -157,7 +157,7 @@ enum CatRenderer {
         var c = ctx
         c.scaleBy(x: size.width / CatModel.canvasSize.width,
                   y: size.height / CatModel.canvasSize.height)
-        c.translateBy(x: 0, y: CatModel.topPadding)
+        c.translateBy(x: CatModel.sidePadding, y: CatModel.topPadding)
 
         let phase = model.breakPhase(now)
         switch phase {
@@ -789,28 +789,43 @@ extension CatRenderer {
         // Rainbow out of the mouth, pouring down in front (drawn behind the cat)
         if rainbow > 0 {
             let mouth = CGPoint(x: headC.x - 22, y: headC.y + 13)
+            // Big arc: shoots up and out, lands far away
+            let land = CGPoint(x: mouth.x - 150, y: 197)
+            let wobble = CGFloat(sin(t * 6)) * 6
             var arc = Path()
             arc.move(to: mouth)
-            arc.addQuadCurve(to: CGPoint(x: mouth.x - 74, y: 197), control: CGPoint(x: mouth.x - 66, y: mouth.y - 8))
+            arc.addCurve(to: land,
+                         control1: CGPoint(x: mouth.x - 40, y: mouth.y - 70 + wobble),
+                         control2: CGPoint(x: land.x + 20, y: mouth.y - 60 - wobble))
             let trimmed = arc.trimmedPath(from: 0, to: rainbow)
+            let band: CGFloat = 5
             for (i, color) in rainbowColors.enumerated() {
-                let off = CGFloat(i) * 3.2 - 8
+                let off = (CGFloat(i) - 2.5) * band
                 g.stroke(trimmed.applying(CGAffineTransform(translationX: 0, y: off)),
-                         with: .color(color), style: StrokeStyle(lineWidth: 3.6, lineCap: .round))
+                         with: .color(color), style: StrokeStyle(lineWidth: band + 0.8, lineCap: .round))
             }
             // Shimmer flowing along the stream
             var shimmer = g
-            shimmer.opacity = 0.45
+            shimmer.opacity = 0.5
             shimmer.stroke(trimmed, with: .color(.white),
-                           style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [3, 14], dashPhase: -CGFloat(t * 40)))
+                           style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [4, 16], dashPhase: -CGFloat(t * 60)))
             if rainbow >= 1 {
-                for (i, pt) in [CGPoint(x: mouth.x - 84, y: 188), CGPoint(x: mouth.x - 64, y: 184), CGPoint(x: mouth.x - 76, y: 176)].enumerated() {
-                    let tw = 0.5 + 0.5 * sin(t * 8 + Double(i) * 2)
-                    g.fill(sparklePath(center: pt, radius: 2.5 + 3 * tw), with: .color(Palette.sparkle.opacity(0.5 + 0.5 * tw)))
+                // Splash and sparkles where it lands, plus a few along the arc
+                for i in 0..<7 {
+                    let ang = Double(i) / 7 * .pi + t * 0.5
+                    let r = 10 + 8 * sin(t * 5 + Double(i))
+                    let pt = CGPoint(x: land.x + CGFloat(cos(ang) * r * 1.6), y: land.y - 4 - CGFloat(abs(sin(ang)) * r))
+                    let tw = 0.5 + 0.5 * sin(t * 9 + Double(i) * 1.3)
+                    g.fill(sparklePath(center: pt, radius: 2.5 + 3.5 * tw), with: .color(rainbowColors[i % 6].opacity(0.6 + 0.4 * tw)))
+                }
+                for k in [0.3, 0.55, 0.8] {
+                    let p = arc.trimmedPath(from: k - 0.01, to: k).currentPoint ?? mouth
+                    let tw = 0.5 + 0.5 * sin(t * 7 + k * 10)
+                    g.fill(sparklePath(center: CGPoint(x: p.x, y: p.y - 22), radius: 3 + 3 * tw),
+                           with: .color(Palette.sparkle.opacity(0.5 + 0.5 * tw)))
                 }
             }
         }
-
         // Far legs
         leg(CGPoint(x: frontTop.x + 8, y: frontTop.y), foot(CGPoint(x: frontTop.x + 8, y: frontTop.y), phase: .pi, stretched: CGPoint(x: 62, y: 196)), far: true)
         leg(CGPoint(x: backTop.x + 8, y: backTop.y), foot(CGPoint(x: backTop.x + 8, y: backTop.y), phase: 0, stretched: CGPoint(x: 178, y: 196)), far: true)

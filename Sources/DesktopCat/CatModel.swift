@@ -6,9 +6,12 @@ import AppKit
 final class CatModel {
     /// Extra room above the cat for ears, jumps, hearts and Zzz.
     static let topPadding: CGFloat = 36
-    static let canvasSize = CGSize(width: 220, height: 230 + topPadding)
+    /// Extra room on each side, so a rainbow can fly far. Transparent, so
+    /// clicks there go straight through to whatever is behind.
+    static let sidePadding: CGFloat = 80
+    static let canvasSize = CGSize(width: 220 + 2 * sidePadding, height: 230 + topPadding)
     /// Eye midpoint in canvas coordinates (y down). Used to aim the gaze.
-    static let eyeMidpoint = CGPoint(x: 110, y: 80 + topPadding)
+    static let eyeMidpoint = CGPoint(x: 110 + sidePadding, y: 80 + topPadding)
 
     static let drowsyAfter: Double = 45
     static let sleepAfter: Double = 120
