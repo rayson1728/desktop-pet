@@ -20,6 +20,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
     private var statusItem: NSStatusItem!
     private var input: InputMonitor!
     private var watcher: NotificationWatcher!
+    private let water = WaterTracker()
+    private var waterPanel: WaterPanel?
     private let defaults = UserDefaults.standard
 
     private enum Key {
@@ -79,7 +81,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
             self?.model.notice(name)
         }
         if watchNotifications { watcher.start() }
+
+        water.onRemind = { [weak self] in
+            guard let self else { return }
+            self.model.remindWater()
+            NSSound(named: "Glass")?.play()
+            self.showWaterPanel(reminder: true)
+        }
+        water.start()
     }
+
+    // MARK: Water
+
+    func catClicked() {
+        if model.waterReminder {
+            showWaterPanel(reminder: true)
+        } else {
+            model.pet()
+        }
+    }
+
+    private func showWaterPanel(reminder: Bool) {
+        waterPanel?.closeQuietly()
+        let panel = WaterPanel(
+            tracker: water, reminder: reminder,
+            onPick: { [weak self] ml in
+                guard let self else { return }
+                self.water.log(ml)
+                self.model.drink(ml)
+                self.waterPanel?.closeQuietly()
+                self.waterPanel = nil
+            },
+            onSnooze: { [weak self] in
+                guard let self else { return }
+                self.water.snooze()
+                self.model.waterReminder = false
+                self.waterPanel?.closeQuietly()
+                self.waterPanel = nil
+            },
+            onClose: { [weak self] in
+                self?.model.waterReminder = false
+                self?.waterPanel = nil
+            })
+        panel.position(near: window.frame)
+        panel.orderFrontRegardless()
+        waterPanel = panel
+    }
+
+    @objc private func openWaterPanel() { showWaterPanel(reminder: false) }
+
+    @objc private func setWaterInterval(_ sender: NSMenuItem) {
+        water.intervalMinutes = WaterTracker.intervals[sender.tag].minutes
+    }
+
+    @objc private func undoWater() { water.undoLast() }
 
     // MARK: Window placement
 
@@ -155,6 +210,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
         top.state = alwaysOnTop ? .on : .off
         menu.addItem(top)
         menu.addItem(item("放返去右下角", #selector(resetPosition)))
+
+        menu.addItem(.separator())
+        menu.addItem(item("💧 今日飲咗 \(water.todayTotal) / \(water.dailyGoal) ml", #selector(openWaterPanel)))
+        if !water.todayEntries.isEmpty {
+            let log = NSMenuItem(title: "今日紀錄", action: nil, keyEquivalent: "")
+            let logMenu = NSMenu()
+            for e in water.todayEntries {
+                let it = NSMenuItem(title: "\(e.time)　\(e.ml) ml", action: nil, keyEquivalent: "")
+                it.isEnabled = false
+                logMenu.addItem(it)
+            }
+            logMenu.addItem(.separator())
+            logMenu.addItem(item("取消最後一次紀錄", #selector(undoWater)))
+            log.submenu = logMenu
+            menu.addItem(log)
+        }
+        let interval = NSMenuItem(title: "提示飲水", action: nil, keyEquivalent: "")
+        let intervalMenu = NSMenu()
+        for (i, opt) in WaterTracker.intervals.enumerated() {
+            let it = item(opt.minutes > 0 ? "每 \(opt.title)" : opt.title, #selector(setWaterInterval(_:)))
+            it.tag = i
+            it.state = opt.minutes == water.intervalMinutes ? .on : .off
+            intervalMenu.addItem(it)
+        }
+        if let mins = water.minutesUntilNext {
+            intervalMenu.addItem(.separator())
+            let next = NSMenuItem(title: "下次提示：\(mins) 分鐘後", action: nil, keyEquivalent: "")
+            next.isEnabled = false
+            intervalMenu.addItem(next)
+        }
+        interval.submenu = intervalMenu
+        menu.addItem(interval)
 
         menu.addItem(.separator())
         let watch = item("有通知時提我（\(keywords.joined(separator: " / "))）", #selector(toggleWatch))

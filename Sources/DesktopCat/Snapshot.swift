@@ -5,6 +5,26 @@ import SwiftUI
 /// preview the artwork without running the app interactively.
 enum Snapshot {
     @MainActor
+    static func renderWaterPanel(to url: URL) {
+        let view = WaterPromptView(
+            reminder: true, total: 750, goal: 2000,
+            entries: [.init(time: "10:02", ml: 250), .init(time: "11:15", ml: 350), .init(time: "13:40", ml: 150)],
+            onPick: { _ in }, onSnooze: {})
+        let host = NSHostingView(rootView: view)
+        let size = host.fittingSize
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = host
+        host.frame = NSRect(origin: .zero, size: size)
+        host.layoutSubtreeIfNeeded()
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+        host.cacheDisplay(in: host.bounds, to: rep)
+        if let png = rep.representation(using: .png, properties: [:]) {
+            try? png.write(to: url)
+            print("wrote water-panel.png")
+        }
+    }
+
+    @MainActor
     static func renderAll(to dir: URL) {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let base: Double = 10_000
@@ -34,6 +54,8 @@ enum Snapshot {
             ("10-drowsy", fresh { m in m.lastActivity = base - 60 }, base + 2),
             ("11-sleeping", fresh { m in m.lastActivity = base - 200 }, base + 0.9),
             ("13-notice-claude", fresh { m in m.notice("Claude", now: base - 0.6) }, base),
+            ("14-water-reminder", fresh { m in m.remindWater(now: base - 1) }, base),
+            ("15-drinking", fresh { m in m.drink(250, now: base - 1.2) }, base),
             ("12-cmd-wink", fresh { m in m.handleKey(.regular(leftSide: true), command: true, isRepeat: false, now: base - 0.1) }, base),
         ]
 
@@ -69,6 +91,8 @@ enum Snapshot {
             try? png.write(to: dir.appendingPathComponent("poses.png"))
             print("wrote poses.png")
         }
+
+        renderWaterPanel(to: dir.appendingPathComponent("water-panel.png"))
 
         for (name, model, now) in poses {
             let view = CatStillView(model: model, now: now)

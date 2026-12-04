@@ -85,6 +85,8 @@ final class DragHostView: NSView {
         if didDrag {
             (window?.delegate as? PetWindowDelegate)?.petWindowMoved()
             onMoved?()
+        } else if let d = window?.delegate as? PetWindowDelegate {
+            d.catClicked()
         } else {
             model.pet()
         }
@@ -100,4 +102,5 @@ final class DragHostView: NSView {
 protocol PetWindowDelegate: NSWindowDelegate {
     func petWindowMoved()
     func contextMenu() -> NSMenu?
+    func catClicked()
 }

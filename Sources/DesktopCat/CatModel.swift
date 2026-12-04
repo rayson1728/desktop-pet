@@ -35,6 +35,10 @@ final class CatModel {
     var petTime: Double = -100
     var wakeTime: Double = -100
     var noticeTime: Double = -100
+    var drinkTime: Double = -100
+    var drinkAmount: Int = 0
+    var waterReminder = false
+    static let drinkDuration: Double = 3.0
     var noticeName: String = ""
     var recentKeys: [Double] = []
     var pressedKey: (row: Int, col: Int, time: Double) = (0, 0, -100)
@@ -66,6 +70,7 @@ final class CatModel {
     func gaze(_ now: Double) -> CGVector {
         if now - arrowTime < 1.0 { return arrowDir }
         if isNoticing(now) { return CGVector(dx: 0.85, dy: -0.9) }
+        if isDrinking(now) { return CGVector(dx: 0, dy: -0.4) }
         if let g = gazeOverride { return g }
         guard let window else { return .zero }
         let mouse = NSEvent.mouseLocation
@@ -129,6 +134,22 @@ final class CatModel {
         lastActivity = now
         noticeTime = now
         noticeName = name
+    }
+
+    func drink(_ ml: Int, now: Double = CatModel.now) {
+        if isSleeping(now) { wakeTime = now }
+        lastActivity = now
+        waterReminder = false
+        drinkTime = now
+        drinkAmount = ml
+    }
+
+    func isDrinking(_ now: Double) -> Bool { now - drinkTime >= 0 && now - drinkTime < Self.drinkDuration }
+
+    func remindWater(now: Double = CatModel.now) {
+        if isSleeping(now) { wakeTime = now }
+        lastActivity = now
+        waterReminder = true
     }
 
     func isNoticing(_ now: Double) -> Bool { now - noticeTime >= 0 && now - noticeTime < 3.5 }

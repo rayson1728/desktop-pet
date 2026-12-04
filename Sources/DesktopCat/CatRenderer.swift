@@ -71,6 +71,9 @@ private struct Pose {
     var hover: Double
     var blink: Double // 1 = open, 0 = closed
     var noticing: Bool
+    /// 0 = cup down, 1 = cup at mouth
+    var drink: Double
+    var sipping: Bool
 
     init(model: CatModel, now: Double) {
         t = now - model.startTime
@@ -80,10 +83,21 @@ private struct Pose {
         let jumpDt = now - model.jumpTime
         jump = jumpDt >= 0 && jumpDt < 0.5 ? sin(.pi * jumpDt / 0.5) * 22 : 0
         noticing = model.isNoticing(now)
+        let drinkDt = now - model.drinkTime
+        if drinkDt >= 0 && drinkDt < CatModel.drinkDuration {
+            let up = smooth(drinkDt / 0.35)
+            let down = 1 - smooth((drinkDt - (CatModel.drinkDuration - 0.45)) / 0.45)
+            drink = min(up, down)
+            sipping = drinkDt > 0.35 && drinkDt < CatModel.drinkDuration - 0.45
+        } else {
+            drink = 0
+            sipping = false
+        }
         let noticeDt = now - model.noticeTime
         if noticeDt >= 0 && noticeDt < 0.3 { jump = max(jump, sin(.pi * noticeDt / 0.3) * 8) }
 
         happy = (now - model.petTime < 1.6) || (jumpDt >= 0 && jumpDt < 0.8)
+            || (now - model.drinkTime >= 0 && now - model.drinkTime < CatModel.drinkDuration + 0.8)
         startled = now - model.startleTime < 0.7
         surprised = startled || now - model.wakeTime < 0.9 || noticing
 
@@ -108,6 +122,7 @@ private struct Pose {
         tilt = sleeping ? 7 : arrowTilt + gaze.dx * 2
 
         headDrop = sleeping ? 7 : (drowsy ? 3 : 0)
+        headDrop -= drink * 3 + (sipping ? (1 + sin(t * 9)) * 0.8 : 0)
         breathe = sleeping ? sin(t * 1.7) : sin(t * 2.3) * 0.3
         puff = startled ? 1 + 0.05 * (1 - smooth((now - model.startleTime) / 0.7)) : 1
 
@@ -476,6 +491,14 @@ enum CatRenderer {
             rightPaw = CGPoint(x: lerp(rightPaw.x, head.x + wiggle.x, p.scratch),
                                y: lerp(rightPaw.y, head.y + wiggle.y, p.scratch))
         }
+        if p.drink > 0 {
+            let cupY = 118 + p.headDrop * 0.5
+            leftPaw = CGPoint(x: lerp(leftPaw.x, 97, p.drink), y: lerp(leftPaw.y, cupY, p.drink))
+            rightPaw = CGPoint(x: lerp(rightPaw.x, 123, p.drink), y: lerp(rightPaw.y, cupY, p.drink))
+            drawCup(c, center: CGPoint(x: 110, y: lerp(176, cupY - 2, p.drink)),
+                    level: p.sipping ? max(0.25, 0.8 - (now - model.drinkTime - 0.35) * 0.25) : (now - model.drinkTime > 1 ? 0.25 : 0.8),
+                    tilt: p.sipping ? -10 - sin(p.t * 9) * 3 : 0)
+        }
         if p.jump > 0 {
             leftPaw.y += p.jump * 0.25
             rightPaw.y += p.jump * 0.25
@@ -539,8 +562,31 @@ enum CatRenderer {
         return p
     }
 
-    private static func drawBubble(_ c: GraphicsContext, text: String, age: Double) {
-        let pop = age < 0.18 ? smooth(age / 0.18) : (age > 3.2 ? 1 - smooth((age - 3.2) / 0.3) : 1)
+    private static func drawCup(_ c: GraphicsContext, center: CGPoint, level: Double, tilt: Double) {
+        var g = c
+        g.translateBy(x: center.x, y: center.y)
+        g.rotate(by: .degrees(tilt))
+        let w: CGFloat = 22, h: CGFloat = 26
+        var glass = Path()
+        glass.move(to: CGPoint(x: -w / 2, y: -h / 2))
+        glass.addLine(to: CGPoint(x: w / 2, y: -h / 2))
+        glass.addLine(to: CGPoint(x: w / 2 - 3, y: h / 2 - 3))
+        glass.addQuadCurve(to: CGPoint(x: -w / 2 + 3, y: h / 2 - 3), control: CGPoint(x: 0, y: h / 2 + 1))
+        glass.closeSubpath()
+        g.fill(glass, with: .color(Color(hex: 0xE4F4FB, alpha: 0.95)))
+        var water = g
+        water.clip(to: glass)
+        let top = h / 2 - CGFloat(level) * h
+        water.fill(Path(CGRect(x: -w, y: top, width: w * 2, height: h)), with: .color(Color(hex: 0x6EC3E8)))
+        var shine = Path()
+        shine.move(to: CGPoint(x: -w / 2 + 4, y: -h / 2 + 4))
+        shine.addLine(to: CGPoint(x: -w / 2 + 6, y: h / 2 - 6))
+        g.stroke(shine, with: .color(.white.opacity(0.85)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+        g.stroke(Path(CGRect(x: -w / 2, y: -h / 2 - 0.5, width: w, height: 1)), with: .color(Color(hex: 0x9FD6EE)), lineWidth: 1)
+    }
+
+    private static func drawBubble(_ c: GraphicsContext, text: String, age: Double, hold: Bool = false) {
+        let pop = age < 0.18 ? smooth(age / 0.18) : (!hold && age > 3.2 ? 1 - smooth((age - 3.2) / 0.3) : 1)
         guard pop > 0 else { return }
         let label = text + "!"
         let width = min(96, CGFloat(label.count) * 7.6 + 18)
@@ -598,7 +644,19 @@ enum CatRenderer {
         }
 
         // Speech bubble naming who sent the notification
-        if p.noticing {
+        let drinkDt = now - model.drinkTime
+        if drinkDt > 0.5 && drinkDt < CatModel.drinkDuration + 0.6 {
+            let k = clamp((drinkDt - 0.5) / (CatModel.drinkDuration + 0.1))
+            var t = c
+            t.opacity = sin(.pi * k)
+            t.draw(Text("+\(model.drinkAmount)ml").font(.system(size: 14, weight: .heavy, design: .rounded))
+                    .foregroundColor(Color(hex: 0x3BA3D9)),
+                   at: CGPoint(x: 168, y: 34 - k * 30))
+        }
+
+        if model.waterReminder && !p.noticing {
+            drawBubble(c, text: "飲水喇💧", age: 1, hold: true)
+        } else if p.noticing {
             drawBubble(c, text: model.noticeName, age: now - model.noticeTime)
         } else if p.surprised {
             // "!" when startled or woken up
