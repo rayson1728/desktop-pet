@@ -22,6 +22,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
     private var watcher: NotificationWatcher!
     private let water = WaterTracker()
     private var waterPanel: WaterPanel?
+    private let breaks = BreakTracker()
+    /// How far the window walked left during a break, to walk back on return.
+    private var breakShift: CGFloat = 0
     private let defaults = UserDefaults.standard
 
     private enum Key {
@@ -89,12 +92,70 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
             self.showWaterPanel(reminder: true)
         }
         water.start()
+
+        breaks.onRemind = { [weak self] in
+            guard let self else { return false }
+            // You're away from the keyboard: no need to tell you to get up.
+            if self.model.isSleeping(CatModel.now) { return false }
+            self.beginBreak()
+            return true
+        }
+        breaks.start()
+    }
+
+    // MARK: Stretch break
+
+    private func beginBreak() {
+        guard !model.breakWaitingForClick else { return }
+        model.startBreak()
+        NSSound(named: "Glass")?.play()
+        // After swatting the keyboard away, the cat walks the window to the left.
+        DispatchQueue.main.asyncAfter(deadline: .now() + CatModel.throwEnd) { [weak self] in
+            guard let self, self.model.breakWaitingForClick else { return }
+            let vf = (self.window.screen ?? NSScreen.main)?.visibleFrame ?? self.window.frame
+            let shift = min(150, max(0, self.window.frame.minX - vf.minX))
+            self.breakShift = shift
+            self.slideWindow(by: -shift, duration: CatModel.walkEnd - CatModel.throwEnd)
+        }
+    }
+
+    private func finishBreak() {
+        model.endBreak()
+        slideWindow(by: breakShift, duration: CatModel.returnWalk)
+        breakShift = 0
+        breaks.reschedule()
+    }
+
+    private func slideWindow(by dx: CGFloat, duration: Double) {
+        guard dx != 0 else { return }
+        var frame = window.frame
+        frame.origin.x += dx
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = duration
+            ctx.timingFunction = CAMediaTimingFunction(name: .linear)
+            window.animator().setFrame(frame, display: true)
+        } completionHandler: { [weak self] in
+            self?.petWindowMoved()
+        }
+    }
+
+    @objc private func testBreak() { beginBreak() }
+
+    @objc private func toggleBreaks() { breaks.enabled.toggle() }
+
+    @objc private func setBreakInterval(_ sender: NSMenuItem) {
+        breaks.intervalMinutes = BreakTracker.intervals[sender.tag].minutes
     }
 
     // MARK: Water
 
     func catClicked() {
-        if model.waterReminder {
+        if model.breakWaitingForClick {
+            if case .throwing = model.breakPhase(CatModel.now) { return }
+            finishBreak()
+        } else if model.breakPhase(CatModel.now) != .none {
+            return // walking back
+        } else if model.waterReminder {
             showWaterPanel(reminder: true)
         } else {
             model.pet()
@@ -256,6 +317,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
             interval.submenu = intervalMenu
             menu.addItem(interval)
         }
+
+        menu.addItem(.separator())
+        let breakToggle = item("提示起身郁動", #selector(toggleBreaks))
+        breakToggle.state = breaks.enabled ? .on : .off
+        menu.addItem(breakToggle)
+        if breaks.enabled {
+            let bi = NSMenuItem(title: "隔幾耐提一次", action: nil, keyEquivalent: "")
+            let bm = NSMenu()
+            for (i, opt) in BreakTracker.intervals.enumerated() {
+                let it = item("每 \(opt.title)", #selector(setBreakInterval(_:)))
+                it.tag = i
+                it.state = opt.minutes == breaks.intervalMinutes ? .on : .off
+                bm.addItem(it)
+            }
+            if let mins = breaks.minutesUntilNext {
+                bm.addItem(.separator())
+                let next = NSMenuItem(title: "下次提示：\(mins) 分鐘後", action: nil, keyEquivalent: "")
+                next.isEnabled = false
+                bm.addItem(next)
+            }
+            bi.submenu = bm
+            menu.addItem(bi)
+        }
+        menu.addItem(item("試吓起身動畫", #selector(testBreak)))
 
         menu.addItem(.separator())
         let watch = item("有通知時提我（\(keywords.joined(separator: " / "))）", #selector(toggleWatch))

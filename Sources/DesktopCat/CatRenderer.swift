@@ -76,6 +76,7 @@ private struct Pose {
     var sipping: Bool
     /// 0 = paws on keyboard, 1 = holding the cup up, waiting for you
     var hold: Double
+    var throwing: Double // 0...1 swipe amount while swatting the keyboard
 
     init(model: CatModel, now: Double) {
         t = now - model.startTime
@@ -96,6 +97,12 @@ private struct Pose {
             sipping = false
         }
         hold = model.waterReminder && drink == 0 ? smooth((now - model.reminderTime) / 0.4) : 0
+        if case let .throwing(bt) = model.breakPhase(now) {
+            throwing = sin(.pi * clamp(bt / 0.55))
+            hold = 0
+        } else {
+            throwing = 0
+        }
         let noticeDt = now - model.noticeTime
         if noticeDt >= 0 && noticeDt < 0.3 { jump = max(jump, sin(.pi * noticeDt / 0.3) * 8) }
 
@@ -152,9 +159,33 @@ enum CatRenderer {
                   y: size.height / CatModel.canvasSize.height)
         c.translateBy(x: 0, y: CatModel.topPadding)
 
+        let phase = model.breakPhase(now)
+        switch phase {
+        case .walking, .stretching, .rainbow, .returning:
+            drawBreakScene(c, phase: phase, model: model, now: now)
+            return
+        default:
+            break
+        }
+
+        // Keyboard flying away (throw) or dropping back in (landing).
+        var kb = c
+        var kbAlpha = 1.0
+        if case let .throwing(t) = phase {
+            let k = clamp((t - 0.3) / 0.6)
+            kb.translateBy(x: 110 + 230 * k, y: 198 - 70 * sin(.pi * k * 0.8) + 90 * k * k)
+            kb.rotate(by: .degrees(160 * k))
+            kb.translateBy(x: -110, y: -198)
+            kbAlpha = 1 - smooth((k - 0.7) / 0.3)
+        } else if case let .landing(t) = phase {
+            let k = clamp(t / CatModel.landDuration)
+            let drop = (1 - k) * (1 - k) * -160 + (k > 0.8 ? sin(.pi * (k - 0.8) / 0.2) * -4 : 0)
+            kb.translateBy(x: 0, y: drop)
+        }
+
         // Soft shadow under the keyboard.
         c.fill(Path(ellipseIn: CGRect(x: 36, y: 214, width: 148, height: 9)),
-               with: .color(.black.opacity(0.13)))
+               with: .color(.black.opacity(0.13 * kbAlpha)))
 
         var cat = c
         cat.translateBy(x: 0, y: -pose.jump)
@@ -173,7 +204,10 @@ enum CatRenderer {
         head.translateBy(x: -110, y: -112)
         drawHead(head, pose)
 
-        drawKeyboard(c, model: model, now: now)
+        if kbAlpha > 0 {
+            kb.opacity = kbAlpha
+            drawKeyboard(kb, model: model, now: now)
+        }
         drawArms(cat, pose, model: model, now: now)
         drawEffects(cat, pose, model: model, now: now)
     }
@@ -316,7 +350,7 @@ enum CatRenderer {
             let isLeft = i == 0
             let style: EyeStyle
             if p.sleeping { style = .sleep }
-            else if p.scratch > 0.3 { style = .squint }
+            else if p.scratch > 0.3 || p.throwing > 0.05 { style = .squint }
             else if p.happy { style = .happy }
             else if p.wink && isLeft { style = .happy }
             else if p.surprised { style = .open(1) }
@@ -493,6 +527,9 @@ enum CatRenderer {
             let wiggle = CGPoint(x: sin(now * 38) * 3, y: cos(now * 38) * 2.5)
             rightPaw = CGPoint(x: lerp(rightPaw.x, head.x + wiggle.x, p.scratch),
                                y: lerp(rightPaw.y, head.y + wiggle.y, p.scratch))
+        }
+        if p.throwing > 0 {
+            rightPaw = CGPoint(x: lerp(rightPaw.x, 176, p.throwing), y: lerp(rightPaw.y, 170, p.throwing))
         }
         if p.hold > 0 && p.drink == 0 {
             let bob = sin(p.t * 3) * 1.5
@@ -676,6 +713,216 @@ enum CatRenderer {
             // "!" when startled or woken up
             c.draw(Text("!").font(.system(size: 22, weight: .black, design: .rounded)).foregroundColor(Palette.alert),
                    at: CGPoint(x: 160, y: 30))
+        }
+    }
+}
+
+// MARK: - Stretch break (side view)
+
+extension CatRenderer {
+    fileprivate static let rainbowColors: [Color] = [
+        Color(hex: 0xF0605A), Color(hex: 0xF5A04A), Color(hex: 0xF7D85A),
+        Color(hex: 0x7CCB6B), Color(hex: 0x5AAEE8), Color(hex: 0x9B7FD9),
+    ]
+
+    /// Side-view cat for the walk / stretch / rainbow / walk-back part of a break.
+    fileprivate static func drawBreakScene(_ c: GraphicsContext, phase: CatModel.BreakPhase, model: CatModel, now: Double) {
+        let t = now - model.startTime
+        var walking = false, facingLeft = true
+        var stretch = 0.0, yawn = 0.0, rainbow = 0.0
+        var bubble = true
+
+        switch phase {
+        case .walking:
+            walking = true
+        case let .stretching(st):
+            let dur = CatModel.stretchEnd - CatModel.walkEnd
+            stretch = smooth(st / 0.45) * (1 - smooth((st - (dur - 0.45)) / 0.45))
+            yawn = smooth((st - 0.4) / 0.4) * (1 - smooth((st - (dur - 0.6)) / 0.35))
+        case let .rainbow(rt):
+            rainbow = smooth(rt / 0.6)
+        case .returning:
+            walking = true
+            facingLeft = false
+            bubble = false
+        default:
+            break
+        }
+
+        // Ground shadow
+        c.fill(Path(ellipseIn: CGRect(x: 92, y: 192, width: 100, height: 9)), with: .color(.black.opacity(0.12)))
+
+        var g = c
+        if !facingLeft {
+            g.translateBy(x: 280, y: 0)
+            g.scaleBy(x: -1, y: 1)
+        }
+        let step = walking ? t * 10 : 0
+        let bob = walking ? abs(sin(step)) * 2 : 0
+
+        // Key points, blended between standing (0) and stretching (1).
+        func mix(_ a: CGPoint, _ b: CGPoint) -> CGPoint { CGPoint(x: lerp(a.x, b.x, stretch), y: lerp(a.y, b.y, stretch)) }
+        let bodyC = mix(CGPoint(x: 142, y: 158 - bob), CGPoint(x: 140, y: 162))
+        let bodyRot = -16 * stretch
+        let headC = mix(CGPoint(x: 100, y: 134 - bob), CGPoint(x: 86, y: 166))
+        let frontTop = mix(CGPoint(x: 120, y: 170 - bob), CGPoint(x: 112, y: 180))
+        let backTop = mix(CGPoint(x: 164, y: 170 - bob), CGPoint(x: 170, y: 152))
+
+        func foot(_ top: CGPoint, phase ph: Double, stretched: CGPoint) -> CGPoint {
+            var f = CGPoint(x: top.x, y: 196)
+            if walking {
+                f.x += sin(step + ph) * 7
+                f.y -= max(0, cos(step + ph)) * 4
+            }
+            return mix(f, stretched)
+        }
+        let farShade = Color(hex: 0xD98E48)
+
+        func leg(_ top: CGPoint, _ footPt: CGPoint, far: Bool) {
+            var p = Path()
+            p.move(to: top)
+            p.addLine(to: footPt)
+            g.stroke(p, with: .color(far ? farShade : Palette.coat), style: StrokeStyle(lineWidth: 12, lineCap: .round))
+            g.fill(Path(ellipseIn: CGRect(x: footPt.x - 7, y: footPt.y - 4, width: 14, height: 8)),
+                   with: .color(far ? Color(hex: 0xE9B886) : Palette.paw))
+        }
+
+        // Far legs
+        leg(CGPoint(x: frontTop.x + 8, y: frontTop.y), foot(CGPoint(x: frontTop.x + 8, y: frontTop.y), phase: .pi, stretched: CGPoint(x: 84, y: 196)), far: true)
+        leg(CGPoint(x: backTop.x + 8, y: backTop.y), foot(CGPoint(x: backTop.x + 8, y: backTop.y), phase: 0, stretched: CGPoint(x: 178, y: 196)), far: true)
+
+        // Bobtail
+        var tg = g
+        let tailBase = CGPoint(x: bodyC.x + 38, y: bodyC.y - 10 - 12 * stretch)
+        tg.translateBy(x: tailBase.x, y: tailBase.y)
+        tg.rotate(by: .degrees(-35 - 25 * stretch + sin(t * (walking ? 8 : 3)) * 10))
+        var tail = Path()
+        tail.move(to: .zero)
+        tail.addLine(to: CGPoint(x: 16, y: 0))
+        tg.stroke(tail, with: .color(Palette.coat), style: StrokeStyle(lineWidth: 13, lineCap: .round))
+        var band = Path()
+        band.move(to: CGPoint(x: 12, y: -6))
+        band.addLine(to: CGPoint(x: 12, y: 6))
+        tg.stroke(band, with: .color(Palette.stripe), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+
+        // Body
+        var bg = g
+        bg.translateBy(x: bodyC.x, y: bodyC.y)
+        bg.rotate(by: .degrees(bodyRot))
+        let body = Path(ellipseIn: CGRect(x: -44, y: -26, width: 88, height: 50))
+        bg.fill(body, with: .color(Palette.coat))
+        var stripes = bg
+        stripes.clip(to: body)
+        for x in [-18.0, -2.0, 14.0, 30.0] {
+            var s = Path()
+            s.move(to: CGPoint(x: x, y: -27))
+            s.addQuadCurve(to: CGPoint(x: x + 3, y: -9), control: CGPoint(x: x + 5, y: -18))
+            stripes.stroke(s, with: .color(Palette.stripe), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        }
+
+        // Near legs
+        leg(frontTop, foot(frontTop, phase: 0, stretched: CGPoint(x: 76, y: 196)), far: false)
+        leg(backTop, foot(backTop, phase: .pi, stretched: CGPoint(x: 172, y: 196)), far: false)
+
+        // Head
+        drawSideHead(g, center: headC, yawn: yawn, rainbow: rainbow, t: t, gaze: model.gaze(now))
+
+        // Rainbow out of the mouth, pouring down to the left
+        if rainbow > 0 {
+            let mouth = CGPoint(x: headC.x - 26, y: headC.y + 14)
+            var arc = Path()
+            arc.move(to: mouth)
+            arc.addQuadCurve(to: CGPoint(x: mouth.x - 74, y: 197), control: CGPoint(x: mouth.x - 66, y: mouth.y - 8))
+            let trimmed = arc.trimmedPath(from: 0, to: rainbow)
+            for (i, color) in rainbowColors.enumerated() {
+                let off = CGFloat(i) * 3.2 - 8
+                c.stroke(trimmed.applying(CGAffineTransform(translationX: 0, y: off)),
+                         with: .color(color), style: StrokeStyle(lineWidth: 3.6, lineCap: .round))
+            }
+            // Shimmer flowing along the stream
+            var shimmer = c
+            shimmer.opacity = 0.45
+            shimmer.stroke(trimmed, with: .color(.white),
+                           style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [3, 14], dashPhase: -CGFloat(t * 40)))
+            if rainbow >= 1 {
+                for (i, pt) in [CGPoint(x: mouth.x - 84, y: 188), CGPoint(x: mouth.x - 64, y: 184), CGPoint(x: mouth.x - 76, y: 176)].enumerated() {
+                    let tw = 0.5 + 0.5 * sin(t * 8 + Double(i) * 2)
+                    c.fill(sparklePath(center: pt, radius: 2.5 + 3 * tw), with: .color(Palette.sparkle.opacity(0.5 + 0.5 * tw)))
+                }
+            }
+        }
+
+        if bubble {
+            drawBubble(c, text: "起身郁吓啦！", age: 1, hold: true, exclaim: false)
+        }
+    }
+
+    fileprivate static func drawSideHead(_ g: GraphicsContext, center h: CGPoint, yawn: Double, rainbow: Double, t: Double, gaze: CGVector) {
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: h.x + x, y: h.y + y) }
+        // Ears (back ear first)
+        for (pts, inner) in [([pt(4, -22), pt(16, -46), pt(26, -14)], [pt(9, -22), pt(16, -38), pt(21, -18)]),
+                             ([pt(-24, -16), pt(-18, -46), pt(-2, -26)], [pt(-19, -19), pt(-16, -38), pt(-7, -26)])] {
+            var e = Path(); e.addLines(pts); e.closeSubpath()
+            g.fill(e, with: .color(Palette.coat))
+            var i = Path(); i.addLines(inner); i.closeSubpath()
+            g.fill(i, with: .color(Palette.earInner))
+        }
+        let head = Path(ellipseIn: CGRect(x: h.x - 30, y: h.y - 28, width: 60, height: 54))
+        g.fill(head, with: .color(Palette.coat))
+        var hc = g
+        hc.clip(to: head)
+        for (a, b) in [(pt(-6, -27), pt(-5, -18)), (pt(2, -28), pt(2, -19)), (pt(10, -27), pt(9, -18))] {
+            var l = Path(); l.move(to: a); l.addLine(to: b)
+            hc.stroke(l, with: .color(Palette.stripe), style: StrokeStyle(lineWidth: 3.4, lineCap: .round))
+        }
+        for y in [CGFloat(4), 11] {
+            var l = Path(); l.move(to: pt(12, y)); l.addLine(to: pt(24, y + 2))
+            hc.stroke(l, with: .color(Palette.stripe), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+        }
+        // Muzzle bump and chin
+        g.fill(Path(ellipseIn: CGRect(x: h.x - 36, y: h.y + 2, width: 22, height: 16)), with: .color(Palette.coat))
+        g.fill(Path(ellipseIn: CGRect(x: h.x - 30, y: h.y + 12, width: 16, height: 10)), with: .color(Palette.cream))
+        // Nose
+        g.fill(Path(ellipseIn: CGRect(x: h.x - 38, y: h.y + 3, width: 6, height: 5)), with: .color(Palette.nose))
+
+        // Eye
+        let eye = pt(-14, -2)
+        let line = StrokeStyle(lineWidth: 2.4, lineCap: .round)
+        if yawn > 0.3 {
+            var l = Path()
+            l.move(to: CGPoint(x: eye.x - 7, y: eye.y + 1))
+            l.addQuadCurve(to: CGPoint(x: eye.x + 7, y: eye.y + 1), control: CGPoint(x: eye.x, y: eye.y + 6))
+            g.stroke(l, with: .color(Palette.eyeLine), style: line)
+        } else if rainbow > 0 {
+            var l = Path()
+            l.move(to: CGPoint(x: eye.x - 7, y: eye.y + 3))
+            l.addQuadCurve(to: CGPoint(x: eye.x + 7, y: eye.y + 3), control: CGPoint(x: eye.x, y: eye.y - 6))
+            g.stroke(l, with: .color(Palette.eyeLine), style: line)
+        } else {
+            let shape = Path(ellipseIn: CGRect(x: eye.x - 7.5, y: eye.y - 9, width: 15, height: 18))
+            g.fill(shape, with: .radialGradient(Gradient(colors: [Palette.irisInner, Palette.irisOuter]),
+                                                center: eye, startRadius: 1, endRadius: 8))
+            let px = eye.x - 2.5
+            g.fill(Path(ellipseIn: CGRect(x: px - 2.5, y: eye.y - 6, width: 5, height: 12)), with: .color(Palette.pupil))
+            g.fill(Path(ellipseIn: CGRect(x: px - 3.5, y: eye.y - 5.5, width: 3.4, height: 3.4)), with: .color(.white))
+        }
+
+        // Mouth: yawn or rainbow
+        let open = max(yawn, rainbow > 0 ? 0.8 : 0)
+        if open > 0 {
+            let w = 8 + 4 * open, hgt = 4 + 9 * open
+            let r = CGRect(x: h.x - 31 - w / 2, y: h.y + 13, width: w, height: hgt)
+            g.fill(Path(ellipseIn: r), with: .color(Color(hex: 0x8E3A34)))
+            g.fill(Path(ellipseIn: CGRect(x: r.minX + 2, y: r.maxY - hgt * 0.45, width: w - 4, height: hgt * 0.4)),
+                   with: .color(Color(hex: 0xE88A8A)))
+        }
+
+        // Whiskers
+        for (dy, ey) in [(CGFloat(8), CGFloat(2)), (11, 11), (14, 20)] {
+            var w = Path()
+            w.move(to: pt(-24, dy))
+            w.addQuadCurve(to: pt(-52, ey), control: pt(-38, dy - 1))
+            g.stroke(w, with: .color(Palette.whisker), style: StrokeStyle(lineWidth: 1, lineCap: .round))
         }
     }
 }

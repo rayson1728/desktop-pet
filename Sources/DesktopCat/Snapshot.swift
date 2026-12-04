@@ -5,6 +5,58 @@ import SwiftUI
 /// preview the artwork without running the app interactively.
 enum Snapshot {
     @MainActor
+    static func renderBreakKeyframes(to url: URL, base: Double) {
+        func started(_ m: CatModel) { m.startBreak(now: base) }
+        // (caption, seconds after the break starts, seconds after click or nil)
+        let frames: [(String, Double, Double?)] = [
+            ("1. 夠鐘：一掌撥走鍵盤", 0.25, nil),
+            ("2. 鍵盤飛走", 0.65, nil),
+            ("3. 向左行（成隻貓移去左邊）", 1.3, nil),
+            ("4. 繼續行", 1.6, nil),
+            ("5. 伸懶腰", 3.2, nil),
+            ("6. 伸盡 + 打喊露", 3.7, nil),
+            ("7. 嘔彩虹（一直等你撳佢）", 6.0, nil),
+            ("8. 撳咗之後行返去", 8.0, 0.5),
+            ("9. 鍵盤跌返落嚟，返回平時", 8.0, 1.4),
+        ]
+        let size = CatModel.canvasSize
+        let views = frames.map { f -> (String, CatModel, Double) in
+            let m = CatModel(now: base - 5)
+            m.gazeOverride = CGVector(dx: -0.3, dy: 0)
+            started(m)
+            if let after = f.2 {
+                m.endBreak(now: base + f.1)
+                return (f.0, m, base + f.1 + after)
+            }
+            return (f.0, m, base + f.1)
+        }
+        let sheet = VStack(spacing: 6) {
+            ForEach(0..<3, id: \.self) { row in
+                HStack(spacing: 10) {
+                    ForEach(0..<3, id: \.self) { col in
+                        let i = row * 3 + col
+                        VStack(spacing: 2) {
+                            CatStillView(model: views[i].1, now: views[i].2)
+                                .frame(width: size.width, height: size.height)
+                                .background(Color(hex: 0xF3EFE6))
+                            Text(views[i].0).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(hex: 0x555555))
+                        }
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .background(Color.white)
+        let r = ImageRenderer(content: sheet)
+        r.scale = 1.5
+        if let tiff = r.nsImage?.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+           let png = rep.representation(using: .png, properties: [:]) {
+            try? png.write(to: url)
+            print("wrote break-keyframes.png")
+        }
+    }
+
+    @MainActor
     static func renderWaterPanel(to url: URL) {
         let view = WaterPromptView(
             reminder: true, total: 750, goal: 2000,
@@ -93,6 +145,7 @@ enum Snapshot {
         }
 
         renderWaterPanel(to: dir.appendingPathComponent("water-panel.png"))
+        renderBreakKeyframes(to: dir.appendingPathComponent("break-keyframes.png"), base: base)
 
         for (name, model, now) in poses {
             let view = CatStillView(model: model, now: now)

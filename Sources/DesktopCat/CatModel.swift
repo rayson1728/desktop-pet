@@ -39,6 +39,8 @@ final class CatModel {
     var drinkAmount: Int = 0
     var waterReminder = false
     var reminderTime: Double = -100
+    var breakStart: Double = -100
+    var breakReturn: Double = -100
     static let drinkDuration: Double = 3.0
     var noticeName: String = ""
     var recentKeys: [Double] = []
@@ -88,6 +90,8 @@ final class CatModel {
     // MARK: - Events
 
     func handleKey(_ category: KeyCategory, command: Bool, isRepeat: Bool, now: Double = CatModel.now) {
+        // During a stretch break the keyboard is gone, so no typing reactions.
+        if breakPhase(now) != .none { lastActivity = now; return }
         if isSleeping(now) { wakeTime = now }
         lastActivity = now
         lastKeyTime = now
@@ -152,6 +156,53 @@ final class CatModel {
         lastActivity = now
         if !waterReminder { reminderTime = now }
         waterReminder = true
+    }
+
+    // MARK: Stretch break
+
+    enum BreakPhase: Equatable {
+        case none
+        case throwing(Double)   // swats the keyboard away
+        case walking(Double)    // walks off to the left
+        case stretching(Double) // big stretch and yawn
+        case rainbow(Double)    // rainbow, until you click
+        case returning(Double)  // walks back
+        case landing(Double)    // keyboard drops back in
+    }
+
+    static let throwEnd = 0.9, walkEnd = 2.7, stretchEnd = 4.6
+    static let returnWalk = 1.2, landDuration = 0.5
+
+    func startBreak(now: Double = CatModel.now) {
+        if isSleeping(now) { wakeTime = now }
+        lastActivity = now
+        breakStart = now
+        breakReturn = -100
+    }
+
+    /// Click during a break: walk back and put the keyboard back.
+    func endBreak(now: Double = CatModel.now) {
+        guard breakReturn < breakStart, now - breakStart > Self.throwEnd else { return }
+        lastActivity = now
+        breakReturn = now
+    }
+
+    var breakWaitingForClick: Bool { breakStart > breakReturn }
+
+    func breakPhase(_ now: Double) -> BreakPhase {
+        if breakReturn >= breakStart {
+            let r = now - breakReturn
+            if r < 0 { return .none }
+            if r < Self.returnWalk { return .returning(r) }
+            if r < Self.returnWalk + Self.landDuration { return .landing(r - Self.returnWalk) }
+            return .none
+        }
+        let t = now - breakStart
+        if t < 0 { return .none }
+        if t < Self.throwEnd { return .throwing(t) }
+        if t < Self.walkEnd { return .walking(t - Self.throwEnd) }
+        if t < Self.stretchEnd { return .stretching(t - Self.walkEnd) }
+        return .rainbow(t - Self.stretchEnd)
     }
 
     func isNoticing(_ now: Double) -> Bool { now - noticeTime >= 0 && now - noticeTime < 3.5 }

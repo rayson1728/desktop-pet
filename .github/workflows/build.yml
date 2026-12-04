@@ -37,6 +37,9 @@ jobs:
           echo "PANEL_B64_BEGIN"
           base64 -i build/previews/water-panel.png | fold -w 4000 || true
           echo "PANEL_B64_END"
+          echo "BREAK_B64_BEGIN"
+          base64 -i build/previews/break-keyframes.png | fold -w 4000 || true
+          echo "BREAK_B64_END"
           echo "::endgroup::"
 
       - name: Zip app
