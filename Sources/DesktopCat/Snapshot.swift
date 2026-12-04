@@ -10,14 +10,14 @@ enum Snapshot {
         // (caption, seconds after the break starts, seconds after click or nil)
         let frames: [(String, Double, Double?)] = [
             ("1. 夠鐘：一掌撥走鍵盤", 0.25, nil),
-            ("2. 鍵盤飛走", 0.65, nil),
+            ("2. 鍵盤飛走", 0.5, nil),
             ("3. 向左行（成隻貓移去左邊）", 1.3, nil),
             ("4. 繼續行", 1.6, nil),
             ("5. 伸懶腰", 3.2, nil),
             ("6. 伸盡 + 打喊露", 3.7, nil),
             ("7. 嘔彩虹（一直等你撳佢）", 6.0, nil),
             ("8. 撳咗之後行返去", 8.0, 0.5),
-            ("9. 鍵盤跌返落嚟，返回平時", 8.0, 1.4),
+            ("9. 鍵盤跌返落嚟，返回平時", 8.0, 1.6),
         ]
         let size = CatModel.canvasSize
         let views = frames.map { f -> (String, CatModel, Double) in
@@ -39,6 +39,7 @@ enum Snapshot {
                             CatStillView(model: views[i].1, now: views[i].2)
                                 .frame(width: size.width, height: size.height)
                                 .background(Color(hex: 0xF3EFE6))
+                                .clipped()
                             Text(views[i].0).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(hex: 0x555555))
                         }
                     }
