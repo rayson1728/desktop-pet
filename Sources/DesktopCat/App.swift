@@ -107,21 +107,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
 
     private func beginBreak() {
         guard !model.breakWaitingForClick else { return }
-        model.startBreak()
+        // Walk towards the middle of the screen.
+        let vf = (window.screen ?? NSScreen.main)?.visibleFrame ?? window.frame
+        let facingLeft = window.frame.midX > vf.midX
+        model.startBreak(facingLeft: facingLeft)
         NSSound(named: "Glass")?.play()
-        // After swatting the keyboard away, the cat walks the window to the left.
+        // After swatting the keyboard away, the cat walks the window along.
         DispatchQueue.main.asyncAfter(deadline: .now() + CatModel.throwEnd) { [weak self] in
             guard let self, self.model.breakWaitingForClick else { return }
-            let vf = (self.window.screen ?? NSScreen.main)?.visibleFrame ?? self.window.frame
-            let shift = min(150, max(0, self.window.frame.minX - vf.minX))
+            let room = facingLeft ? self.window.frame.minX - vf.minX : vf.maxX - self.window.frame.maxX
+            let shift = min(150, max(0, room)) * (facingLeft ? -1 : 1)
             self.breakShift = shift
-            self.slideWindow(by: -shift, duration: CatModel.walkEnd - CatModel.throwEnd)
+            self.slideWindow(by: shift, duration: CatModel.walkEnd - CatModel.throwEnd)
         }
     }
 
     private func finishBreak() {
         model.endBreak()
-        slideWindow(by: breakShift, duration: CatModel.returnWalk)
+        slideWindow(by: -breakShift, duration: CatModel.returnWalk)
         breakShift = 0
         breaks.reschedule()
     }

@@ -12,7 +12,7 @@ enum Snapshot {
             ("1. 夠鐘：一掌撥走鍵盤", 0.25, nil),
             ("2. 鍵盤飛走", 0.5, nil),
             ("3. 向左行（成隻貓移去左邊）", 1.3, nil),
-            ("4. 繼續行", 1.6, nil),
+            ("4. 如果喺 mon 左邊，就向右行", 1.6, nil),
             ("5. 伸懶腰", 3.2, nil),
             ("6. 伸盡 + 打喊露", 3.7, nil),
             ("7. 嘔彩虹（一直等你撳佢）", 6.0, nil),
@@ -24,6 +24,7 @@ enum Snapshot {
             let m = CatModel(now: base - 5)
             m.gazeOverride = CGVector(dx: -0.3, dy: 0)
             started(m)
+            if f.0.hasPrefix("4.") { m.breakFacingLeft = false }
             if let after = f.2 {
                 m.endBreak(now: base + f.1)
                 return (f.0, m, base + f.1 + after)

@@ -218,17 +218,17 @@ enum CatRenderer {
         let speed = p.sleeping ? 0.6 : (p.fast || p.noticing ? 9.0 : 2.2)
         let amp = p.sleeping ? 2.0 : (p.fast ? 14.0 : 9.0)
         var t = c
-        let base = CGPoint(x: 150, y: 172)
+        let base = CGPoint(x: 157, y: 172)
         t.translateBy(x: base.x, y: base.y)
         t.rotate(by: .degrees(sin(p.t * speed) * amp - 8))
         t.translateBy(x: -base.x, y: -base.y)
         var tail = Path()
         tail.move(to: base)
-        tail.addQuadCurve(to: CGPoint(x: 178, y: 156), control: CGPoint(x: 172, y: 172))
+        tail.addQuadCurve(to: CGPoint(x: 185, y: 156), control: CGPoint(x: 179, y: 172))
         t.stroke(tail, with: .color(Palette.coat), style: StrokeStyle(lineWidth: 15, lineCap: .round))
         var band = Path()
-        band.move(to: CGPoint(x: 172, y: 154))
-        band.addLine(to: CGPoint(x: 180, y: 166))
+        band.move(to: CGPoint(x: 179, y: 154))
+        band.addLine(to: CGPoint(x: 187, y: 166))
         t.stroke(band, with: .color(Palette.stripe), style: StrokeStyle(lineWidth: 3, lineCap: .round))
     }
 
@@ -237,10 +237,10 @@ enum CatRenderer {
     private static func bodyPath() -> Path {
         var p = Path()
         p.move(to: CGPoint(x: 110, y: 96))
-        p.addCurve(to: CGPoint(x: 56, y: 162), control1: CGPoint(x: 76, y: 96), control2: CGPoint(x: 56, y: 128))
-        p.addCurve(to: CGPoint(x: 110, y: 194), control1: CGPoint(x: 56, y: 188), control2: CGPoint(x: 84, y: 194))
-        p.addCurve(to: CGPoint(x: 164, y: 162), control1: CGPoint(x: 136, y: 194), control2: CGPoint(x: 164, y: 188))
-        p.addCurve(to: CGPoint(x: 110, y: 96), control1: CGPoint(x: 164, y: 128), control2: CGPoint(x: 144, y: 96))
+        p.addCurve(to: CGPoint(x: 49, y: 160), control1: CGPoint(x: 70, y: 96), control2: CGPoint(x: 49, y: 124))
+        p.addCurve(to: CGPoint(x: 110, y: 196), control1: CGPoint(x: 49, y: 190), control2: CGPoint(x: 80, y: 196))
+        p.addCurve(to: CGPoint(x: 171, y: 160), control1: CGPoint(x: 140, y: 196), control2: CGPoint(x: 171, y: 190))
+        p.addCurve(to: CGPoint(x: 110, y: 96), control1: CGPoint(x: 171, y: 124), control2: CGPoint(x: 150, y: 96))
         p.closeSubpath()
         return p
     }
@@ -255,7 +255,7 @@ enum CatRenderer {
         let stripe = StrokeStyle(lineWidth: 2.4, lineCap: .round)
         for y in [132.0, 146.0, 160.0] {
             for left in [true, false] {
-                let x0: CGFloat = 57, len: CGFloat = 15
+                let x0: CGFloat = 50, len: CGFloat = 16
                 func m(_ x: CGFloat) -> CGFloat { left ? x : mirrored(x) }
                 var s = Path()
                 s.move(to: CGPoint(x: m(x0), y: y))
@@ -515,7 +515,7 @@ enum CatRenderer {
     }
 
     private static func drawArms(_ c: GraphicsContext, _ p: Pose, model: CatModel, now: Double) {
-        let leftShoulder = CGPoint(x: 84, y: 142), rightShoulder = CGPoint(x: 136, y: 142)
+        let leftShoulder = CGPoint(x: 82, y: 142), rightShoulder = CGPoint(x: 138, y: 142)
         let restY: CGFloat = 180
         let sleepRest: Double = p.sleeping ? 1 : 0
 
@@ -728,7 +728,7 @@ extension CatRenderer {
     /// Side-view cat for the walk / stretch / rainbow / walk-back part of a break.
     fileprivate static func drawBreakScene(_ c: GraphicsContext, phase: CatModel.BreakPhase, model: CatModel, now: Double) {
         let t = now - model.startTime
-        var walking = false, facingLeft = true
+        var walking = false, facingLeft = model.breakFacingLeft
         var stretch = 0.0, yawn = 0.0, rainbow = 0.0
         var bubble = true
 
@@ -743,30 +743,29 @@ extension CatRenderer {
             rainbow = smooth(rt / 0.6)
         case .returning:
             walking = true
-            facingLeft = false
+            facingLeft = !model.breakFacingLeft
             bubble = false
         default:
             break
         }
 
-        // Ground shadow
-        c.fill(Path(ellipseIn: CGRect(x: 92, y: 192, width: 100, height: 9)), with: .color(.black.opacity(0.12)))
-
         var g = c
         if !facingLeft {
-            g.translateBy(x: 280, y: 0)
+            g.translateBy(x: 220, y: 0)
             g.scaleBy(x: -1, y: 1)
         }
+        // Ground shadow
+        g.fill(Path(ellipseIn: CGRect(x: 86, y: 192, width: 116, height: 9)), with: .color(.black.opacity(0.12)))
         let step = walking ? t * 10 : 0
         let bob = walking ? abs(sin(step)) * 2 : 0
 
         // Key points, blended between standing (0) and stretching (1).
         func mix(_ a: CGPoint, _ b: CGPoint) -> CGPoint { CGPoint(x: lerp(a.x, b.x, stretch), y: lerp(a.y, b.y, stretch)) }
-        let bodyC = mix(CGPoint(x: 142, y: 158 - bob), CGPoint(x: 140, y: 162))
+        let bodyC = mix(CGPoint(x: 144, y: 156 - bob), CGPoint(x: 142, y: 160))
         let bodyRot = -16 * stretch
-        let headC = mix(CGPoint(x: 100, y: 134 - bob), CGPoint(x: 86, y: 166))
-        let frontTop = mix(CGPoint(x: 120, y: 170 - bob), CGPoint(x: 112, y: 180))
-        let backTop = mix(CGPoint(x: 164, y: 170 - bob), CGPoint(x: 170, y: 152))
+        let headC = mix(CGPoint(x: 100, y: 134 - bob), CGPoint(x: 88, y: 160))
+        let frontTop = mix(CGPoint(x: 118, y: 174 - bob), CGPoint(x: 110, y: 182))
+        let backTop = mix(CGPoint(x: 168, y: 174 - bob), CGPoint(x: 174, y: 154))
 
         func foot(_ top: CGPoint, phase ph: Double, stretched: CGPoint) -> CGPoint {
             var f = CGPoint(x: top.x, y: 196)
@@ -782,18 +781,43 @@ extension CatRenderer {
             var p = Path()
             p.move(to: top)
             p.addLine(to: footPt)
-            g.stroke(p, with: .color(far ? farShade : Palette.coat), style: StrokeStyle(lineWidth: 12, lineCap: .round))
-            g.fill(Path(ellipseIn: CGRect(x: footPt.x - 7, y: footPt.y - 4, width: 14, height: 8)),
+            g.stroke(p, with: .color(far ? farShade : Palette.coat), style: StrokeStyle(lineWidth: 15, lineCap: .round))
+            g.fill(Path(ellipseIn: CGRect(x: footPt.x - 8, y: footPt.y - 4.5, width: 16, height: 9)),
                    with: .color(far ? Color(hex: 0xE9B886) : Palette.paw))
         }
 
+        // Rainbow out of the mouth, pouring down in front (drawn behind the cat)
+        if rainbow > 0 {
+            let mouth = CGPoint(x: headC.x - 20, y: headC.y + 13)
+            var arc = Path()
+            arc.move(to: mouth)
+            arc.addQuadCurve(to: CGPoint(x: mouth.x - 74, y: 197), control: CGPoint(x: mouth.x - 66, y: mouth.y - 8))
+            let trimmed = arc.trimmedPath(from: 0, to: rainbow)
+            for (i, color) in rainbowColors.enumerated() {
+                let off = CGFloat(i) * 3.2 - 8
+                g.stroke(trimmed.applying(CGAffineTransform(translationX: 0, y: off)),
+                         with: .color(color), style: StrokeStyle(lineWidth: 3.6, lineCap: .round))
+            }
+            // Shimmer flowing along the stream
+            var shimmer = g
+            shimmer.opacity = 0.45
+            shimmer.stroke(trimmed, with: .color(.white),
+                           style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [3, 14], dashPhase: -CGFloat(t * 40)))
+            if rainbow >= 1 {
+                for (i, pt) in [CGPoint(x: mouth.x - 84, y: 188), CGPoint(x: mouth.x - 64, y: 184), CGPoint(x: mouth.x - 76, y: 176)].enumerated() {
+                    let tw = 0.5 + 0.5 * sin(t * 8 + Double(i) * 2)
+                    g.fill(sparklePath(center: pt, radius: 2.5 + 3 * tw), with: .color(Palette.sparkle.opacity(0.5 + 0.5 * tw)))
+                }
+            }
+        }
+
         // Far legs
-        leg(CGPoint(x: frontTop.x + 8, y: frontTop.y), foot(CGPoint(x: frontTop.x + 8, y: frontTop.y), phase: .pi, stretched: CGPoint(x: 84, y: 196)), far: true)
+        leg(CGPoint(x: frontTop.x + 8, y: frontTop.y), foot(CGPoint(x: frontTop.x + 8, y: frontTop.y), phase: .pi, stretched: CGPoint(x: 62, y: 196)), far: true)
         leg(CGPoint(x: backTop.x + 8, y: backTop.y), foot(CGPoint(x: backTop.x + 8, y: backTop.y), phase: 0, stretched: CGPoint(x: 178, y: 196)), far: true)
 
         // Bobtail
         var tg = g
-        let tailBase = CGPoint(x: bodyC.x + 38, y: bodyC.y - 10 - 12 * stretch)
+        let tailBase = CGPoint(x: bodyC.x + 46, y: bodyC.y - 12 - 12 * stretch)
         tg.translateBy(x: tailBase.x, y: tailBase.y)
         tg.rotate(by: .degrees(-35 - 25 * stretch + sin(t * (walking ? 8 : 3)) * 10))
         var tail = Path()
@@ -809,48 +833,23 @@ extension CatRenderer {
         var bg = g
         bg.translateBy(x: bodyC.x, y: bodyC.y)
         bg.rotate(by: .degrees(bodyRot))
-        let body = Path(ellipseIn: CGRect(x: -44, y: -26, width: 88, height: 50))
+        let body = Path(ellipseIn: CGRect(x: -52, y: -32, width: 104, height: 62))
         bg.fill(body, with: .color(Palette.coat))
         var stripes = bg
         stripes.clip(to: body)
-        for x in [-18.0, -2.0, 14.0, 30.0] {
+        for x in [-20.0, -3.0, 14.0, 31.0] {
             var s = Path()
-            s.move(to: CGPoint(x: x, y: -27))
-            s.addQuadCurve(to: CGPoint(x: x + 3, y: -9), control: CGPoint(x: x + 5, y: -18))
+            s.move(to: CGPoint(x: x, y: -33))
+            s.addQuadCurve(to: CGPoint(x: x + 3, y: -13), control: CGPoint(x: x + 5, y: -23))
             stripes.stroke(s, with: .color(Palette.stripe), style: StrokeStyle(lineWidth: 3, lineCap: .round))
         }
 
         // Near legs
-        leg(frontTop, foot(frontTop, phase: 0, stretched: CGPoint(x: 76, y: 196)), far: false)
+        leg(frontTop, foot(frontTop, phase: 0, stretched: CGPoint(x: 52, y: 196)), far: false)
         leg(backTop, foot(backTop, phase: .pi, stretched: CGPoint(x: 172, y: 196)), far: false)
 
         // Head
         drawSideHead(g, center: headC, yawn: yawn, rainbow: rainbow, t: t, gaze: model.gaze(now))
-
-        // Rainbow out of the mouth, pouring down to the left
-        if rainbow > 0 {
-            let mouth = CGPoint(x: headC.x - 26, y: headC.y + 14)
-            var arc = Path()
-            arc.move(to: mouth)
-            arc.addQuadCurve(to: CGPoint(x: mouth.x - 74, y: 197), control: CGPoint(x: mouth.x - 66, y: mouth.y - 8))
-            let trimmed = arc.trimmedPath(from: 0, to: rainbow)
-            for (i, color) in rainbowColors.enumerated() {
-                let off = CGFloat(i) * 3.2 - 8
-                c.stroke(trimmed.applying(CGAffineTransform(translationX: 0, y: off)),
-                         with: .color(color), style: StrokeStyle(lineWidth: 3.6, lineCap: .round))
-            }
-            // Shimmer flowing along the stream
-            var shimmer = c
-            shimmer.opacity = 0.45
-            shimmer.stroke(trimmed, with: .color(.white),
-                           style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [3, 14], dashPhase: -CGFloat(t * 40)))
-            if rainbow >= 1 {
-                for (i, pt) in [CGPoint(x: mouth.x - 84, y: 188), CGPoint(x: mouth.x - 64, y: 184), CGPoint(x: mouth.x - 76, y: 176)].enumerated() {
-                    let tw = 0.5 + 0.5 * sin(t * 8 + Double(i) * 2)
-                    c.fill(sparklePath(center: pt, radius: 2.5 + 3 * tw), with: .color(Palette.sparkle.opacity(0.5 + 0.5 * tw)))
-                }
-            }
-        }
 
         if bubble {
             drawBubble(c, text: "起身郁吓啦！", age: 1, hold: true, exclaim: false)
@@ -879,11 +878,8 @@ extension CatRenderer {
             var l = Path(); l.move(to: pt(12, y)); l.addLine(to: pt(24, y + 2))
             hc.stroke(l, with: .color(Palette.stripe), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
         }
-        // Muzzle bump and chin
-        g.fill(Path(ellipseIn: CGRect(x: h.x - 36, y: h.y + 2, width: 22, height: 16)), with: .color(Palette.coat))
-        g.fill(Path(ellipseIn: CGRect(x: h.x - 30, y: h.y + 12, width: 16, height: 10)), with: .color(Palette.cream))
-        // Nose
-        g.fill(Path(ellipseIn: CGRect(x: h.x - 38, y: h.y + 3, width: 6, height: 5)), with: .color(Palette.nose))
+        // Nose on the edge of the face
+        g.fill(Path(ellipseIn: CGRect(x: h.x - 31, y: h.y + 3, width: 6, height: 5)), with: .color(Palette.nose))
 
         // Eye
         let eye = pt(-14, -2)
@@ -911,7 +907,7 @@ extension CatRenderer {
         let open = max(yawn, rainbow > 0 ? 0.8 : 0)
         if open > 0 {
             let w = 8 + 4 * open, hgt = 4 + 9 * open
-            let r = CGRect(x: h.x - 31 - w / 2, y: h.y + 13, width: w, height: hgt)
+            let r = CGRect(x: h.x - 22 - w / 2, y: h.y + 11, width: w, height: hgt)
             g.fill(Path(ellipseIn: r), with: .color(Color(hex: 0x8E3A34)))
             g.fill(Path(ellipseIn: CGRect(x: r.minX + 2, y: r.maxY - hgt * 0.45, width: w - 4, height: hgt * 0.4)),
                    with: .color(Color(hex: 0xE88A8A)))
@@ -920,7 +916,7 @@ extension CatRenderer {
         // Whiskers
         for (dy, ey) in [(CGFloat(8), CGFloat(2)), (11, 11), (14, 20)] {
             var w = Path()
-            w.move(to: pt(-24, dy))
+            w.move(to: pt(-20, dy))
             w.addQuadCurve(to: pt(-52, ey), control: pt(-38, dy - 1))
             g.stroke(w, with: .color(Palette.whisker), style: StrokeStyle(lineWidth: 1, lineCap: .round))
         }

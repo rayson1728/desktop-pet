@@ -41,6 +41,8 @@ final class CatModel {
     var reminderTime: Double = -100
     var breakStart: Double = -100
     var breakReturn: Double = -100
+    /// Walk towards the middle of the screen: left if we're on the right half.
+    var breakFacingLeft = true
     static let drinkDuration: Double = 3.0
     var noticeName: String = ""
     var recentKeys: [Double] = []
@@ -173,7 +175,8 @@ final class CatModel {
     static let throwEnd = 0.9, walkEnd = 2.7, stretchEnd = 4.6
     static let returnWalk = 1.2, landDuration = 0.5
 
-    func startBreak(now: Double = CatModel.now) {
+    func startBreak(facingLeft: Bool = true, now: Double = CatModel.now) {
+        breakFacingLeft = facingLeft
         if isSleeping(now) { wakeTime = now }
         lastActivity = now
         breakStart = now
