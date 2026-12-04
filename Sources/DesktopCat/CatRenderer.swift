@@ -70,6 +70,7 @@ private struct Pose {
     var puff: Double
     var hover: Double
     var blink: Double // 1 = open, 0 = closed
+    var noticing: Bool
 
     init(model: CatModel, now: Double) {
         t = now - model.startTime
@@ -78,10 +79,13 @@ private struct Pose {
 
         let jumpDt = now - model.jumpTime
         jump = jumpDt >= 0 && jumpDt < 0.5 ? sin(.pi * jumpDt / 0.5) * 22 : 0
+        noticing = model.isNoticing(now)
+        let noticeDt = now - model.noticeTime
+        if noticeDt >= 0 && noticeDt < 0.3 { jump = max(jump, sin(.pi * noticeDt / 0.3) * 8) }
 
         happy = (now - model.petTime < 1.6) || (jumpDt >= 0 && jumpDt < 0.8)
         startled = now - model.startleTime < 0.7
-        surprised = startled || now - model.wakeTime < 0.9
+        surprised = startled || now - model.wakeTime < 0.9 || noticing
 
         if now >= model.scratchStart {
             let inA = (now - model.scratchStart) / 0.12
@@ -159,7 +163,7 @@ enum CatRenderer {
     // MARK: Tail (short, stubby bobtail)
 
     private static func drawTail(_ c: GraphicsContext, _ p: Pose) {
-        let speed = p.sleeping ? 0.6 : (p.fast ? 9.0 : 2.2)
+        let speed = p.sleeping ? 0.6 : (p.fast || p.noticing ? 9.0 : 2.2)
         let amp = p.sleeping ? 2.0 : (p.fast ? 14.0 : 9.0)
         var t = c
         let base = CGPoint(x: 150, y: 172)
@@ -244,7 +248,7 @@ enum CatRenderer {
             if p.sleeping { angle += left ? -6 : 6 }
             e.translateBy(x: base.x, y: base.y)
             e.rotate(by: .degrees(angle))
-            if p.startled { e.scaleBy(x: 1, y: 1.12) }
+            if p.startled || p.noticing { e.scaleBy(x: 1, y: 1.12) }
             e.translateBy(x: -base.x, y: -base.y)
             e.fill(earPath(left: left, inner: false), with: .color(Palette.coat))
             e.fill(earPath(left: left, inner: true), with: .color(Palette.earInner))
@@ -533,6 +537,30 @@ enum CatRenderer {
         return p
     }
 
+    private static func drawBubble(_ c: GraphicsContext, text: String, age: Double) {
+        let pop = age < 0.18 ? smooth(age / 0.18) : (age > 3.2 ? 1 - smooth((age - 3.2) / 0.3) : 1)
+        guard pop > 0 else { return }
+        let label = text + "!"
+        let width = min(96, CGFloat(label.count) * 7.6 + 18)
+        let rect = CGRect(x: 214 - width, y: -32, width: width, height: 24)
+        var b = c
+        b.opacity = pop
+        b.translateBy(x: rect.minX + 14, y: rect.maxY + 6)
+        b.scaleBy(x: 0.6 + 0.4 * pop, y: 0.6 + 0.4 * pop)
+        b.translateBy(x: -(rect.minX + 14), y: -(rect.maxY + 6))
+        var tail = Path()
+        tail.move(to: CGPoint(x: rect.minX + 10, y: rect.maxY - 2))
+        tail.addLine(to: CGPoint(x: rect.minX + 6, y: rect.maxY + 7))
+        tail.addLine(to: CGPoint(x: rect.minX + 20, y: rect.maxY - 2))
+        tail.closeSubpath()
+        let bubble = Path(roundedRect: rect, cornerRadius: 12)
+        b.fill(bubble.offsetBy(dx: 0, dy: 1.5), with: .color(.black.opacity(0.15)))
+        b.fill(bubble, with: .color(.white))
+        b.fill(tail, with: .color(.white))
+        b.draw(Text(label).font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundColor(Color(hex: 0x3A2A1E)),
+               at: CGPoint(x: rect.midX, y: rect.midY))
+    }
+
     private static func drawEffects(_ c: GraphicsContext, _ p: Pose, model: CatModel, now: Double) {
         // Zzz while sleeping
         if p.sleeping {
@@ -567,8 +595,11 @@ enum CatRenderer {
             }
         }
 
-        // "!" when startled or woken up
-        if p.surprised {
+        // Speech bubble naming who sent the notification
+        if p.noticing {
+            drawBubble(c, text: model.noticeName, age: now - model.noticeTime)
+        } else if p.surprised {
+            // "!" when startled or woken up
             c.draw(Text("!").font(.system(size: 22, weight: .black, design: .rounded)).foregroundColor(Palette.alert),
                    at: CGPoint(x: 160, y: 30))
         }

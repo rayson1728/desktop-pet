@@ -33,6 +33,7 @@ enum Snapshot {
             ("9-petted", fresh { m in m.pet(now: base - 0.5) }, base),
             ("10-drowsy", fresh { m in m.lastActivity = base - 60 }, base + 2),
             ("11-sleeping", fresh { m in m.lastActivity = base - 200 }, base + 0.9),
+            ("13-notice-claude", fresh { m in m.notice("Claude", now: base - 0.6) }, base),
             ("12-cmd-wink", fresh { m in m.handleKey(.regular(leftSide: true), command: true, isRepeat: false, now: base - 0.1) }, base),
         ]
 
@@ -42,10 +43,10 @@ enum Snapshot {
         let sheet = VStack(spacing: 0) {
             ForEach([Color(hex: 0xF3EFE6), Color(hex: 0x2B2D33)], id: \.self) { bg in
                 VStack(spacing: 4) {
-                    ForEach(0..<2, id: \.self) { row in
+                    ForEach(0..<3, id: \.self) { row in
                         HStack(spacing: 8) {
-                            ForEach(0..<6, id: \.self) { col in
-                                let i = row * 6 + col
+                            ForEach(0..<5, id: \.self) { col in
+                                let i = min(row * 5 + col, poses.count - 1)
                                 VStack(spacing: 0) {
                                     CatStillView(model: poses[i].1, now: poses[i].2)
                                         .frame(width: size.width, height: size.height)

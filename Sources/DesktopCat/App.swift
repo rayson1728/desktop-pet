@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
     private var window: PetWindow!
     private var statusItem: NSStatusItem!
     private var input: InputMonitor!
+    private var watcher: NotificationWatcher!
     private let defaults = UserDefaults.standard
 
     private enum Key {
@@ -26,6 +27,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
         static let originX = "windowOriginX"
         static let originY = "windowOriginY"
         static let onTop = "alwaysOnTop"
+        static let watchNotifications = "watchNotifications"
+        static let keywords = "notificationKeywords"
     }
 
     private static let sizes: [(title: String, scale: CGFloat)] = [("細", 0.7), ("中", 1.0), ("大", 1.4)]
@@ -38,6 +41,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
     private var alwaysOnTop: Bool {
         get { defaults.object(forKey: Key.onTop) as? Bool ?? true }
         set { defaults.set(newValue, forKey: Key.onTop) }
+    }
+
+    private var watchNotifications: Bool {
+        get { defaults.object(forKey: Key.watchNotifications) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Key.watchNotifications) }
+    }
+
+    private var keywords: [String] {
+        get { defaults.stringArray(forKey: Key.keywords) ?? NotificationWatcher.defaultKeywords }
+        set { defaults.set(newValue, forKey: Key.keywords) }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -61,6 +74,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
             self?.model.handleKey(category, command: command, isRepeat: isRepeat)
         }
         input.start()
+
+        watcher = NotificationWatcher(keywords: keywords) { [weak self] name in
+            self?.model.notice(name)
+        }
+        if watchNotifications { watcher.start() }
     }
 
     // MARK: Window placement
@@ -139,6 +157,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
         menu.addItem(item("放返去右下角", #selector(resetPosition)))
 
         menu.addItem(.separator())
+        let watch = item("有通知時提我（\(keywords.joined(separator: " / "))）", #selector(toggleWatch))
+        watch.state = watchNotifications ? .on : .off
+        menu.addItem(watch)
+        menu.addItem(item("改提醒名單…", #selector(editKeywords)))
+        menu.addItem(item("試吓通知反應", #selector(testNotice)))
+
+        menu.addItem(.separator())
         if InputMonitor.isTrusted {
             let ok = NSMenuItem(title: "✅ 已開鍵盤權限", action: nil, keyEquivalent: "")
             ok.isEnabled = false
@@ -178,6 +203,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
     @objc private func toggleOnTop() {
         alwaysOnTop.toggle()
         applyLevel()
+    }
+
+    @objc private func toggleWatch() {
+        watchNotifications.toggle()
+        if watchNotifications { watcher.start() } else { watcher.stop() }
+    }
+
+    @objc private func editKeywords() {
+        let alert = NSAlert()
+        alert.messageText = "邊啲 app 或者 bot 有通知時要提你？"
+        alert.informativeText = "用逗號分隔。通知入面（app 名、標題或者寄件人）有呢啲字，貓貓就會有反應。"
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+        field.stringValue = keywords.joined(separator: ", ")
+        alert.accessoryView = field
+        alert.addButton(withTitle: "儲存")
+        alert.addButton(withTitle: "取消")
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let list = field.stringValue
+            .split(whereSeparator: { $0 == "," || $0 == "，" })
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        keywords = list
+        watcher.keywords = list
+    }
+
+    @objc private func testNotice() {
+        model.notice(keywords.first ?? "Claude")
     }
 
     @objc private func openAccessibility() {

@@ -23,6 +23,17 @@ A little orange tabby that sits on your Mac desktop behind a tiny keyboard. It t
 | 45 秒冇打字 | 眼瞓 |
 | 2 分鐘冇打字 | 瞓著，Zzz。再打字就會嚇醒 |
 | 郁 mouse | 對眼跟住 cursor |
+| Claude / Muse / Grok 有通知 | 彈起身，耳仔企起，望去右上角睇通知，頭頂出個對話框話你知係邊個（例如「Claude!」） |
+
+### 通知提醒
+
+App 會用同一個「輔助使用」權限，睇住右上角彈出嚟嘅通知，同埋 Dock icon 上面嘅紅色數字。如果通知入面（app 名、標題或者寄件人名）有 Claude、Muse 或者 Grok，貓貓就會有反應。所以無論係 Claude app 本身彈通知，定係 Telegram / Discord 入面叫 Claude、Muse、Grok 嘅 bot send 嘢嚟，都會觸發。
+
+- Menu bar → **改提醒名單…** 可以加減名（用逗號分隔）。
+- Menu bar → **試吓通知反應** 即刻睇效果。
+- Menu bar → **有通知時提我** 可以成個功能熄咗佢。
+
+限制：macOS 冇正式 API 畀其他 app 讀通知，所以要靠通知真係喺畫面彈出（或者 Dock 有紅色數字）。如果嗰個 app 嘅通知喺「系統設定 → 通知」設咗做「無」或者只放入通知中心唔彈 banner，又或者開咗勿擾模式，貓貓就唔會知。通知內容只會喺記憶體入面比對一次名，唔會記錄或者儲存。
 
 隻貓可以拖去任何位置（會記住位置），預設永遠喺最上層。Menu bar 有個貓仔 icon，可以收埋/叫出隻貓、改大小（細/中/大）、開關置頂、開機自動啟動、離開。喺隻貓上面撳右掣都有同一個 menu。
 

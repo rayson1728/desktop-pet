@@ -34,6 +34,8 @@ final class CatModel {
     var arrowDir = CGVector(dx: 0, dy: 0)
     var petTime: Double = -100
     var wakeTime: Double = -100
+    var noticeTime: Double = -100
+    var noticeName: String = ""
     var recentKeys: [Double] = []
     var pressedKey: (row: Int, col: Int, time: Double) = (0, 0, -100)
 
@@ -63,6 +65,7 @@ final class CatModel {
     /// Gaze direction, each component roughly in -1...1.
     func gaze(_ now: Double) -> CGVector {
         if now - arrowTime < 1.0 { return arrowDir }
+        if isNoticing(now) { return CGVector(dx: 0.85, dy: -0.9) }
         if let g = gazeOverride { return g }
         guard let window else { return .zero }
         let mouse = NSEvent.mouseLocation
@@ -118,6 +121,16 @@ final class CatModel {
         }
         _ = isRepeat
     }
+
+    /// A notification from a watched app/bot showed up.
+    func notice(_ name: String, now: Double = CatModel.now) {
+        if isSleeping(now) { wakeTime = now }
+        lastActivity = now
+        noticeTime = now
+        noticeName = name
+    }
+
+    func isNoticing(_ now: Double) -> Bool { now - noticeTime >= 0 && now - noticeTime < 3.5 }
 
     func pet(now: Double = CatModel.now) {
         if isSleeping(now) { wakeTime = now }
