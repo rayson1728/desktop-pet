@@ -599,7 +599,9 @@ enum CatRenderer {
         let pop = age < 0.18 ? smooth(age / 0.18) : (!hold && age > 3.2 ? 1 - smooth((age - 3.2) / 0.3) : 1)
         guard pop > 0 else { return }
         let label = exclaim ? text + "!" : text
-        let width = min(96, CGFloat(label.count) * 7.6 + 18)
+        // Wide glyphs (Chinese, emoji) take about twice the room of Latin letters.
+        let textWidth = label.unicodeScalars.reduce(CGFloat(0)) { $0 + ($1.isASCII ? 7.8 : 14.5) }
+        let width = min(120, textWidth + 22)
         let rect = CGRect(x: 214 - width, y: -32, width: width, height: 24)
         var b = c
         b.opacity = pop
