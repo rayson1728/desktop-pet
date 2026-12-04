@@ -11,20 +11,17 @@ enum Snapshot {
         let frames: [(String, Double, Double?)] = [
             ("1. 夠鐘：一掌撥走鍵盤", 0.25, nil),
             ("2. 鍵盤飛走", 0.5, nil),
-            ("3. 向左行（成隻貓移去左邊）", 1.3, nil),
-            ("4. 如果喺 mon 左邊，就向右行", 1.6, nil),
-            ("5. 伸懶腰", 3.2, nil),
-            ("6. 伸盡 + 打喊露", 3.7, nil),
-            ("7. 嘔彩虹（一直等你撳佢）", 6.0, nil),
-            ("8. 撳咗之後行返去", 8.0, 0.5),
-            ("9. 鍵盤跌返落嚟，返回平時", 8.0, 1.6),
+            ("3. 擘大口開始嘔彩虹", 1.2, nil),
+            ("4. 一直嘔（等你撳佢）", 4.0, nil),
+            ("5. 喺 mon 左邊就向右嘔", 4.0, nil),
+            ("6. 撳咗：鍵盤跌返落嚟", 6.0, 0.25),
         ]
         let size = CatModel.canvasSize
         let views = frames.map { f -> (String, CatModel, Double) in
             let m = CatModel(now: base - 5)
             m.gazeOverride = CGVector(dx: -0.3, dy: 0)
             started(m)
-            if f.0.hasPrefix("4.") { m.breakFacingLeft = false }
+            if f.0.hasPrefix("5.") { m.breakFacingLeft = false }
             if let after = f.2 {
                 m.endBreak(now: base + f.1)
                 return (f.0, m, base + f.1 + after)
@@ -32,7 +29,7 @@ enum Snapshot {
             return (f.0, m, base + f.1)
         }
         let sheet = VStack(spacing: 6) {
-            ForEach(0..<3, id: \.self) { row in
+            ForEach(0..<2, id: \.self) { row in
                 HStack(spacing: 10) {
                     ForEach(0..<3, id: \.self) { col in
                         let i = row * 3 + col

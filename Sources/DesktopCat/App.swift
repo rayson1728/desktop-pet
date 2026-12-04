@@ -23,8 +23,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
     private let water = WaterTracker()
     private var waterPanel: WaterPanel?
     private let breaks = BreakTracker()
-    /// How far the window walked left during a break, to walk back on return.
-    private var breakShift: CGFloat = 0
     private let defaults = UserDefaults.standard
 
     private enum Key {
@@ -107,39 +105,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
 
     private func beginBreak() {
         guard !model.breakWaitingForClick else { return }
-        // Walk towards the middle of the screen.
+        // Aim the rainbow towards the middle of the screen.
         let vf = (window.screen ?? NSScreen.main)?.visibleFrame ?? window.frame
-        let facingLeft = window.frame.midX > vf.midX
-        model.startBreak(facingLeft: facingLeft)
+        model.startBreak(facingLeft: window.frame.midX > vf.midX)
         NSSound(named: "Glass")?.play()
-        // After swatting the keyboard away, the cat walks the window along.
-        DispatchQueue.main.asyncAfter(deadline: .now() + CatModel.throwEnd) { [weak self] in
-            guard let self, self.model.breakWaitingForClick else { return }
-            let room = facingLeft ? self.window.frame.minX - vf.minX : vf.maxX - self.window.frame.maxX
-            let shift = min(150, max(0, room)) * (facingLeft ? -1 : 1)
-            self.breakShift = shift
-            self.slideWindow(by: shift, duration: CatModel.walkEnd - CatModel.throwEnd)
-        }
     }
 
     private func finishBreak() {
         model.endBreak()
-        slideWindow(by: -breakShift, duration: CatModel.returnWalk)
-        breakShift = 0
         breaks.reschedule()
-    }
-
-    private func slideWindow(by dx: CGFloat, duration: Double) {
-        guard dx != 0 else { return }
-        var frame = window.frame
-        frame.origin.x += dx
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = duration
-            ctx.timingFunction = CAMediaTimingFunction(name: .linear)
-            window.animator().setFrame(frame, display: true)
-        } completionHandler: { [weak self] in
-            self?.petWindowMoved()
-        }
     }
 
     @objc private func testBreak() { beginBreak() }
@@ -156,8 +130,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, PetWin
         if model.breakWaitingForClick {
             if case .throwing = model.breakPhase(CatModel.now) { return }
             finishBreak()
-        } else if model.breakPhase(CatModel.now) != .none {
-            return // walking back
         } else if model.waterReminder {
             showWaterPanel(reminder: true)
         } else {
