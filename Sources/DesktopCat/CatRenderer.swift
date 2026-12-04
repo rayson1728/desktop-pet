@@ -599,9 +599,11 @@ enum CatRenderer {
         let pop = age < 0.18 ? smooth(age / 0.18) : (!hold && age > 3.2 ? 1 - smooth((age - 3.2) / 0.3) : 1)
         guard pop > 0 else { return }
         let label = exclaim ? text + "!" : text
-        // Wide glyphs (Chinese, emoji) take about twice the room of Latin letters.
-        let textWidth = label.unicodeScalars.reduce(CGFloat(0)) { $0 + ($1.isASCII ? 7.8 : 14.5) }
-        let width = min(120, textWidth + 22)
+        // Measure the real text so it sits exactly in the middle of the bubble.
+        let resolved = c.resolve(Text(label).font(.system(size: 12, weight: .heavy, design: .rounded))
+            .foregroundColor(Color(hex: 0x3A2A1E)))
+        let textSize = resolved.measure(in: CGSize(width: 200, height: 40))
+        let width = min(140, ceil(textSize.width) + 24)
         let rect = CGRect(x: 214 - width, y: -32, width: width, height: 24)
         var b = c
         b.opacity = pop
@@ -617,8 +619,8 @@ enum CatRenderer {
         b.fill(bubble.offsetBy(dx: 0, dy: 1.5), with: .color(.black.opacity(0.15)))
         b.fill(bubble, with: .color(.white))
         b.fill(tail, with: .color(.white))
-        b.draw(Text(label).font(.system(size: 12, weight: .heavy, design: .rounded)).foregroundColor(Color(hex: 0x3A2A1E)),
-               at: CGPoint(x: rect.midX, y: rect.midY))
+        b.draw(resolved, in: CGRect(x: rect.midX - textSize.width / 2, y: rect.midY - textSize.height / 2,
+                                    width: textSize.width, height: textSize.height))
     }
 
     private static func drawEffects(_ c: GraphicsContext, _ p: Pose, model: CatModel, now: Double) {
