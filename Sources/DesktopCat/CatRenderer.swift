@@ -788,7 +788,7 @@ extension CatRenderer {
 
         // Rainbow out of the mouth, pouring down in front (drawn behind the cat)
         if rainbow > 0 {
-            let mouth = CGPoint(x: headC.x - 22, y: headC.y + 13)
+            let mouth = CGPoint(x: headC.x - 24, y: headC.y + 14)
             // Big arc: shoots up and out, lands far away
             let land = CGPoint(x: mouth.x - 150, y: 197)
             let wobble = CGFloat(sin(t * 6)) * 6
@@ -893,6 +893,8 @@ extension CatRenderer {
             var l = Path(); l.move(to: pt(12, y)); l.addLine(to: pt(24, y + 2))
             hc.stroke(l, with: .color(Palette.stripe), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
         }
+        // White muzzle and chin, kept inside the face outline
+        hc.fill(Path(ellipseIn: CGRect(x: h.x - 34, y: h.y + 1, width: 27, height: 24)), with: .color(Palette.cream))
         // Nose on the edge of the face
         g.fill(Path(ellipseIn: CGRect(x: h.x - 31, y: h.y + 3, width: 6, height: 5)), with: .color(Palette.nose))
 
@@ -919,17 +921,22 @@ extension CatRenderer {
         }
 
         // Mouth: a side-view open jaw (wedge) for the yawn or the rainbow
-        let open = max(yawn, rainbow > 0 ? 0.75 : 0)
+        let open = max(yawn, rainbow > 0 ? 1.0 : 0)
         if open > 0.05 {
-            let corner = pt(-11, 11)
-            let upper = pt(-27, 8)
-            let lower = pt(-21, 9 + 11 * open)
+            let corner = pt(-10, 11 + 2 * open)
+            let upper = pt(-28, 7 - 2 * open)
+            let lower = pt(-20, 9 + 16 * open)
             var m = Path()
             m.move(to: corner)
-            m.addQuadCurve(to: upper, control: pt(-19, 8))
-            m.addQuadCurve(to: lower, control: pt(-28, 9 + 8 * open))
-            m.addQuadCurve(to: corner, control: pt(-14, 12 + 6 * open))
+            m.addQuadCurve(to: upper, control: pt(-19, 7 - open))
+            m.addQuadCurve(to: lower, control: pt(-30, 10 + 10 * open))
+            m.addQuadCurve(to: corner, control: pt(-13, 13 + 8 * open))
             m.closeSubpath()
+            // White lower jaw rim
+            var jaw = Path()
+            jaw.move(to: corner)
+            jaw.addQuadCurve(to: lower, control: pt(-13, 13 + 8 * open))
+            g.stroke(jaw, with: .color(Palette.cream), style: StrokeStyle(lineWidth: 7, lineCap: .round))
             g.fill(m, with: .color(Color(hex: 0x7A2E2A)))
             var inside = g
             inside.clip(to: m)
